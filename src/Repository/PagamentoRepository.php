@@ -67,4 +67,5 @@ class PagamentoRepository
             throw new RuntimeException('Impossibile recuperare il pagamento.', $errore->getCode(), $errore);
         }
     }
+
 }
