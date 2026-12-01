@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ladythelemons\Fitslot\Repository;
+
+use Ladythelemons\Fitslot\Config\Database;
+use mysqli;
+
+class DisponibilitaIstruttoreRepository
+{
+    private mysqli $connessione;
+
+    public function __construct(?mysqli $connessione = null)
+    {
+        $this->connessione = $connessione ?? Database::connetti();
+    }
+
+    /**
+     * @return list<array{id: int, account_id: int, giorno_settimana: int, ora_inizio: string, ora_fine: string}>
+     */
+    public function trovaPerAccount(int $accountId): array
+    {
+        $query = $this->connessione->prepare(
+            'SELECT id, account_id, giorno_settimana, ora_inizio, ora_fine
+             FROM disponibilita_istruttori
+             WHERE account_id = ?
+             ORDER BY giorno_settimana, ora_inizio'
+        );
+        $query->bind_param('i', $accountId);
+        $query->execute();
+        $risultato = $query->get_result();
+
+        $disponibilita = [];
+        while ($riga = $risultato->fetch_assoc()) {
+            $disponibilita[] = [
+                'id' => (int) $riga['id'],
+                'account_id' => (int) $riga['account_id'],
+                'giorno_settimana' => (int) $riga['giorno_settimana'],
+                'ora_inizio' => $riga['ora_inizio'],
+                'ora_fine' => $riga['ora_fine'],
+            ];
+        }
+
+        $query->close();
+
+        return $disponibilita;
+    }
+
+    /**
+     * @return list<array{id: int, account_id: int, nome: string, cognome: string, giorno_settimana: int, ora_inizio: string, ora_fine: string}>
+     */
+    public function trovaTutte(): array
+    {
+        $risultato = $this->connessione->query(
+            'SELECT disponibilita_istruttori.id,
+                    disponibilita_istruttori.account_id,
+                    utenti.nome,
+                    utenti.cognome,
+                    disponibilita_istruttori.giorno_settimana,
+                    disponibilita_istruttori.ora_inizio,
+                    disponibilita_istruttori.ora_fine
+             FROM disponibilita_istruttori
+             JOIN utenti ON utenti.id = disponibilita_istruttori.account_id
+             ORDER BY utenti.cognome, utenti.nome,
+                      disponibilita_istruttori.giorno_settimana,
+                      disponibilita_istruttori.ora_inizio'
+        );
+
+        $disponibilita = [];
+        while ($riga = $risultato->fetch_assoc()) {
+            $disponibilita[] = [
+                'id' => (int) $riga['id'],
+                'account_id' => (int) $riga['account_id'],
+                'nome' => $riga['nome'],
+                'cognome' => $riga['cognome'],
+                'giorno_settimana' => (int) $riga['giorno_settimana'],
+                'ora_inizio' => $riga['ora_inizio'],
+                'ora_fine' => $riga['ora_fine'],
+            ];
+        }
+
+        $risultato->free();
+
+        return $disponibilita;
+    }
+
+    public function salva(
+        int $accountId,
+        int $giornoSettimana,
+        string $oraInizio,
+        string $oraFine
+    ): int {
+        $query = $this->connessione->prepare(
+            'INSERT INTO disponibilita_istruttori
+                (account_id, giorno_settimana, ora_inizio, ora_fine)
+             VALUES (?, ?, ?, ?)'
+        );
+        $query->bind_param('iiss', $accountId, $giornoSettimana, $oraInizio, $oraFine);
+        $query->execute();
+        $query->close();
+
+        return (int) $this->connessione->insert_id;
+    }
+
+    public function aggiorna(
+        int $id,
+        int $accountId,
+        int $giornoSettimana,
+        string $oraInizio,
+        string $oraFine
+    ): void {
+        $query = $this->connessione->prepare(
+            'UPDATE disponibilita_istruttori
+             SET giorno_settimana = ?, ora_inizio = ?, ora_fine = ?
+             WHERE id = ? AND account_id = ?'
+        );
+        $query->bind_param(
+            'issii',
+            $giornoSettimana,
+            $oraInizio,
+            $oraFine,
+            $id,
+            $accountId
+        );
+        $query->execute();
+        $query->close();
+    }
+
+    public function elimina(int $id, int $accountId): void
+    {
+        $query = $this->connessione->prepare(
+            'DELETE FROM disponibilita_istruttori
+             WHERE id = ? AND account_id = ?'
+        );
+        $query->bind_param('ii', $id, $accountId);
+        $query->execute();
+        $query->close();
+    }
+}
