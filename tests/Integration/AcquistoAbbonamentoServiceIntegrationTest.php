@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Ladythelemons\Fitslot\Config\Database;
 use Ladythelemons\Fitslot\Repository\AbbonamentoRepository;
 use Ladythelemons\Fitslot\Repository\PagamentoRepository;
+use Ladythelemons\Fitslot\Repository\RicevutaRepository;
 use Ladythelemons\Fitslot\Repository\TipoAbbonamentoRepository;
 use Ladythelemons\Fitslot\Service\AcquistoAbbonamentoService;
 use Ladythelemons\Fitslot\Service\PagamentoService;
@@ -35,7 +36,7 @@ final class AcquistoAbbonamentoServiceIntegrationTest extends TestCase
             foreach ([
                 '01-crea-utenti.sql', '03_crea_tabella_account.sql', '04-estende-account-attivazione.sql',
                 '05-crea-ruoli-account.sql', '08-tipi-abbonamento.sql', '09-abbonamenti-pagamenti.sql',
-                '10-estende-abbonamenti.sql', '11-riporto-ingressi.sql',
+                '10-estende-abbonamenti.sql', '11-riporto-ingressi.sql', '12-crea-ricevute.sql',
             ] as $file) {
                 $sql = file_get_contents(dirname(__DIR__, 2) . '/database/migrations/' . $file);
                 self::assertNotFalse($sql);
@@ -80,7 +81,7 @@ final class AcquistoAbbonamentoServiceIntegrationTest extends TestCase
     {
         self::$connessione->rollback();
         // Tutte queste righe appartengono esclusivamente al database di prova.
-        foreach (['pagamenti', 'abbonamenti', 'account_ruoli', 'account', 'tipi_abbonamento', 'utenti'] as $tabella) {
+        foreach (['ricevute', 'pagamenti', 'abbonamenti', 'account_ruoli', 'account', 'tipi_abbonamento', 'utenti'] as $tabella) {
             self::$connessione->query("DELETE FROM $tabella");
         }
     }
@@ -89,12 +90,22 @@ final class AcquistoAbbonamentoServiceIntegrationTest extends TestCase
     {
         $primo = $this->acquista();
         self::assertSame('ok', $primo['esito']);
+        self::assertSame(1, $this->conta('ricevute'));
+        $ricevuta = (new RicevutaRepository(self::$connessione))->trovaPerPagamento($primo['pagamento_id']);
+        self::assertNotNull($ricevuta);
+        self::assertSame($this->utenteId, $ricevuta['utente_id']);
+        self::assertSame('Test', $ricevuta['nome_iscritto']);
+        self::assertSame('Acquisto', $ricevuta['cognome_iscritto']);
+        self::assertSame('Piano test', $ricevuta['abbonamento']);
+        self::assertSame('85.00', $ricevuta['importo']);
+        self::assertSame('CARTA', $ricevuta['metodo_pagamento']);
         self::$connessione->execute_query('UPDATE abbonamenti SET ingressi_residui = 3 WHERE id = ?', [$primo['id']]);
 
         $fallimento = $this->acquistaConErrorePagamento($this->input());
         self::assertSame('errore', $fallimento['esito']);
         self::assertSame(1, $this->conta('abbonamenti'));
         self::assertSame(1, $this->conta('pagamenti'));
+        self::assertSame(1, $this->conta('ricevute'));
         self::assertSame(3, (new AbbonamentoRepository(self::$connessione))->trovaPerId($primo['id'])['ingressi_residui']);
         self::assertStringNotContainsString('SQL', implode(' ', $fallimento['errori']));
 
@@ -113,10 +124,33 @@ final class AcquistoAbbonamentoServiceIntegrationTest extends TestCase
         self::assertSame(3, $nuovo['ingressi_riportati']);
         self::assertSame(10, $nuovo['ingressi_residui']);
         self::assertSame('75.00', $nuovo['prezzo_concordato']);
+        self::assertSame(2, $this->conta('ricevute'));
         self::assertCount(1, array_filter($repository->elencaPerUtente($this->utenteId), fn(array $riga) => $riga['ingressi_residui'] > 0));
         self::assertSame('errore', $this->acquista($input)['esito']);
         self::assertSame(2, $this->conta('abbonamenti'));
         self::assertSame(2, $this->conta('pagamenti'));
+        self::assertSame(2, $this->conta('ricevute'));
+    }
+
+    public function testErroreCreandoLaRicevutaEsegueRollbackDiAbbonamentoEPagamento(): void
+    {
+        $ricevuteGuaste = new class(self::$connessione) extends RicevutaRepository {
+            public function crea(int $pagamentoId, string $nomeIscritto, string $cognomeIscritto): int
+            {
+                parent::crea($pagamentoId, $nomeIscritto, $cognomeIscritto);
+                throw new RuntimeException('Errore riservato durante il salvataggio della ricevuta');
+            }
+        };
+        $servizio = new AcquistoAbbonamentoService(self::$connessione, ricevute: $ricevuteGuaste);
+
+        $risultato = $servizio->acquista($this->input(), new DateTimeImmutable('2026-01-31'));
+
+        self::assertSame('errore', $risultato['esito']);
+        self::assertNull($risultato['ricevuta_id']);
+        self::assertSame(0, $this->conta('abbonamenti'));
+        self::assertSame(0, $this->conta('pagamenti'));
+        self::assertSame(0, $this->conta('ricevute'));
+        self::assertStringNotContainsString('riservato', implode(' ', $risultato['errori']));
     }
 
     private function acquistaConErrorePagamento(array $input): array

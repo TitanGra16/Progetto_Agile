@@ -9,6 +9,7 @@ use DateTimeZone;
 use InvalidArgumentException;
 use Ladythelemons\Fitslot\Repository\AbbonamentoRepository;
 use Ladythelemons\Fitslot\Repository\AccountRepository;
+use Ladythelemons\Fitslot\Repository\RicevutaRepository;
 use Ladythelemons\Fitslot\Repository\TipoAbbonamentoRepository;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use mysqli;
@@ -21,6 +22,7 @@ class AcquistoAbbonamentoService
     private TipoAbbonamentoRepository $tipi;
     private AbbonamentoRepository $abbonamenti;
     private PagamentoService $pagamenti;
+    private RicevutaRepository $ricevute;
 
     public function __construct(
         private mysqli $connessione,
@@ -28,13 +30,15 @@ class AcquistoAbbonamentoService
         ?AccountRepository $account = null,
         ?TipoAbbonamentoRepository $tipi = null,
         ?AbbonamentoRepository $abbonamenti = null,
-        ?PagamentoService $pagamenti = null
+        ?PagamentoService $pagamenti = null,
+        ?RicevutaRepository $ricevute = null
     ) {
         $this->utenti = $utenti ?? new UtenteRepository($connessione);
         $this->account = $account ?? new AccountRepository($connessione);
         $this->tipi = $tipi ?? new TipoAbbonamentoRepository($connessione);
         $this->abbonamenti = $abbonamenti ?? new AbbonamentoRepository($connessione);
         $this->pagamenti = $pagamenti ?? new PagamentoService($connessione);
+        $this->ricevute = $ricevute ?? new RicevutaRepository($connessione);
     }
 
     public function acquista(array $input, ?DateTimeImmutable $dataAcquisto = null): array
@@ -129,15 +133,22 @@ class AcquistoAbbonamentoService
             $pagamento = $this->pagamenti->registra([
                 'abbonamento_id' => $id, 'metodo_pagamento' => $metodo,
             ], false);
-            if ($pagamento['esito'] !== 'ok') {
+            if (($pagamento['esito'] ?? null) !== 'ok'
+                || !is_int($pagamento['id'] ?? null)
+                || $pagamento['id'] < 1) {
                 throw new RuntimeException('Pagamento non registrato.');
             }
+            $ricevutaId = $this->ricevute->crea(
+                $pagamento['id'],
+                $utente['nome'],
+                $utente['cognome']
+            );
             $this->connessione->commit();
             $transazioneAvviata = false;
 
             return [
                 'esito' => 'ok', 'messaggio' => 'Acquisto completato.', 'errori' => [],
-                'id' => $id, 'pagamento_id' => $pagamento['id'],
+                'id' => $id, 'pagamento_id' => $pagamento['id'], 'ricevuta_id' => $ricevutaId,
             ];
         } catch (InvalidArgumentException $errore) {
             return $this->errore(['generale' => $errore->getMessage()]);
@@ -167,6 +178,9 @@ class AcquistoAbbonamentoService
 
     private function errore(array $errori): array
     {
-        return ['esito' => 'errore', 'messaggio' => 'Acquisto non completato.', 'errori' => $errori, 'id' => null, 'pagamento_id' => null];
+        return [
+            'esito' => 'errore', 'messaggio' => 'Acquisto non completato.', 'errori' => $errori,
+            'id' => null, 'pagamento_id' => null, 'ricevuta_id' => null,
+        ];
     }
 }

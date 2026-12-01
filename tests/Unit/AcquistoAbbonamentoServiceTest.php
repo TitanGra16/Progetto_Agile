@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Ladythelemons\Fitslot\Repository\AbbonamentoRepository;
 use Ladythelemons\Fitslot\Repository\AccountRepository;
+use Ladythelemons\Fitslot\Repository\RicevutaRepository;
 use Ladythelemons\Fitslot\Repository\TipoAbbonamentoRepository;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use Ladythelemons\Fitslot\Service\AcquistoAbbonamentoService;
@@ -16,6 +17,7 @@ final class AcquistoAbbonamentoServiceTest extends TestCase
     private AcquistoAbbonamentoService $servizio;
     private array $storico = [];
     private array $salvato = [];
+    private RicevutaRepository $ricevute;
 
     protected function setUp(): void
     {
@@ -25,12 +27,13 @@ final class AcquistoAbbonamentoServiceTest extends TestCase
         $tipi = $this->createStub(TipoAbbonamentoRepository::class);
         $abbonamenti = $this->createStub(AbbonamentoRepository::class);
         $pagamenti = $this->createStub(PagamentoService::class);
+        $this->ricevute = $this->createMock(RicevutaRepository::class);
         $piano = [
             'nome' => 'Annuale', 'categoria' => 'TEMPO', 'prezzo' => '2040.00',
             'attivo' => 1, 'ingressi_totali' => null, 'durata_mesi' => 12,
             'servizi_inclusi' => ['CORSI', 'PISCINA'],
         ];
-        $utenti->method('trovaPerId')->willReturn(['nome' => 'Test']);
+        $utenti->method('trovaPerId')->willReturn(['nome' => 'Ada', 'cognome' => 'Verdi']);
         $account->method('trovaRuoli')->willReturn(['ISCRITTO']);
         $tipi->method('trovaPerId')->willReturn($piano);
         $abbonamenti->method('elencaPerUtente')->willReturnCallback(fn() => $this->storico);
@@ -40,7 +43,7 @@ final class AcquistoAbbonamentoServiceTest extends TestCase
         });
         $pagamenti->method('registra')->willReturn(['esito' => 'ok', 'id' => 24]);
         $this->servizio = new AcquistoAbbonamentoService(
-            $this->connessione, $utenti, $account, $tipi, $abbonamenti, $pagamenti
+            $this->connessione, $utenti, $account, $tipi, $abbonamenti, $pagamenti, $this->ricevute
         );
     }
 
@@ -53,7 +56,11 @@ final class AcquistoAbbonamentoServiceTest extends TestCase
         $this->connessione->expects(self::once())->method('begin_transaction')->willReturn(true);
         $this->connessione->expects(self::once())->method('commit')->willReturn(true);
         $this->connessione->expects(self::never())->method('rollback');
-        self::assertSame('ok', $this->acquista()['esito']);
+        $this->ricevute->expects(self::once())->method('crea')
+            ->with(24, 'Ada', 'Verdi')->willReturn(36);
+        $risultato = $this->acquista();
+        self::assertSame('ok', $risultato['esito']);
+        self::assertSame(36, $risultato['ricevuta_id']);
         self::assertSame('2026-03-28', $this->salvato['data_inizio']);
         self::assertSame('2027-03-28', $this->salvato['data_scadenza']);
         $salvato = $this->salvato;
@@ -64,6 +71,23 @@ final class AcquistoAbbonamentoServiceTest extends TestCase
         self::assertSame('errore', $risultato['esito']);
         self::assertCount(4, $risultato['errori']);
         self::assertSame($salvato, $this->salvato);
+    }
+
+    public function testErroreCreandoLaRicevutaAnnullaLAcquisto(): void
+    {
+        $this->connessione->expects(self::once())->method('begin_transaction')->willReturn(true);
+        $this->connessione->expects(self::never())->method('commit');
+        $this->connessione->expects(self::once())->method('rollback')->willReturn(true);
+        $this->ricevute->expects(self::once())->method('crea')
+            ->with(24, 'Ada', 'Verdi')
+            ->willThrowException(new RuntimeException('Errore interno'));
+
+        $risultato = $this->acquista();
+
+        self::assertSame('errore', $risultato['esito']);
+        self::assertNull($risultato['ricevuta_id']);
+        self::assertSame('Acquisto non completato.', $risultato['messaggio']);
+        self::assertStringNotContainsString('interno', implode(' ', $risultato['errori']));
     }
 
     private function acquista(array $modifiche = []): array
