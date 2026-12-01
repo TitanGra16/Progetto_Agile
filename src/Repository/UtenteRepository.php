@@ -174,14 +174,14 @@ class UtenteRepository
 
         return $stato;
     }
-    public function trovaPerId(int $id): ?array
+    /** Con $blocca = true serve una transazione gia aperta sulla stessa connessione. */
+    public function trovaPerId(int $id, bool $blocca = false): ?array
     {
-        $query = $this->connessione->prepare(
-            'SELECT nome, cognome, email
-             FROM utenti
-             WHERE id = ?
-             LIMIT 1'
-        );
+        $sql = 'SELECT nome, cognome, email FROM utenti WHERE id = ? LIMIT 1';
+        if ($blocca) {
+            $sql .= ' FOR UPDATE';
+        }
+        $query = $this->connessione->prepare($sql);
 
         $query->bind_param('i', $id);
         $query->execute();

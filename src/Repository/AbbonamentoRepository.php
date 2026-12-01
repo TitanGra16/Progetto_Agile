@@ -57,14 +57,14 @@ class AbbonamentoRepository
                 'INSERT INTO abbonamenti
                  (utente_id, tipo_abbonamento_id, prezzo_concordato, nome_acquistato,
                   categoria_acquistata, servizi_inclusi, durata_mesi, data_inizio,
-                  data_scadenza, ingressi_iniziali, ingressi_residui, stato, chiave_acquisto)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                  data_scadenza, ingressi_iniziali, ingressi_residui, stato, chiave_acquisto, ingressi_riportati)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [
                     $dati['utente_id'], $dati['tipo_abbonamento_id'], $dati['prezzo_concordato'],
                     $dati['nome_acquistato'], $dati['categoria_acquistata'], $servizi,
                     $dati['durata_mesi'], $dati['data_inizio'], $dati['data_scadenza'],
                     $dati['ingressi_iniziali'], $dati['ingressi_residui'], $dati['stato'],
-                    $dati['chiave_acquisto'],
+                    $dati['chiave_acquisto'], $dati['ingressi_riportati'] ?? 0,
                 ]
             );
 
@@ -79,10 +79,14 @@ class AbbonamentoRepository
      *
      * @return list<array<string, mixed>>
      */
-    public function elencaPerUtente(int $utenteId): array
+    public function elencaPerUtente(int $utenteId, bool $blocca = false): array
     {
+        $sql = 'SELECT * FROM abbonamenti WHERE utente_id = ? ORDER BY data_inizio, id';
+        if ($blocca) {
+            $sql .= ' FOR UPDATE';
+        }
         $risultato = $this->connessione->execute_query(
-            'SELECT * FROM abbonamenti WHERE utente_id = ? ORDER BY data_inizio, id',
+            $sql,
             [$utenteId]
         );
         $abbonamenti = [];
@@ -91,6 +95,14 @@ class AbbonamentoRepository
         }
 
         return $abbonamenti;
+    }
+
+    /** I crediti vengono riportati sul nuovo acquisto nella stessa transazione. */
+    public function trasferisciResidui(int $id): void
+    {
+        $this->connessione->execute_query(
+            'UPDATE abbonamenti SET ingressi_residui = 0 WHERE id = ?', [$id]
+        );
     }
 
     /**
@@ -118,7 +130,7 @@ class AbbonamentoRepository
 
     private function normalizzaRiga(array $riga): array
     {
-        foreach (['id', 'utente_id', 'tipo_abbonamento_id', 'durata_mesi', 'ingressi_iniziali', 'ingressi_residui'] as $campo) {
+        foreach (['id', 'utente_id', 'tipo_abbonamento_id', 'durata_mesi', 'ingressi_iniziali', 'ingressi_residui', 'ingressi_riportati'] as $campo) {
             if (isset($riga[$campo])) {
                 $riga[$campo] = (int) $riga[$campo];
             }

@@ -32,7 +32,7 @@ final class AbbonamentoRepositoryTest extends TestCase
             self::$connessione->query("CREATE DATABASE `$nome` CHARACTER SET utf8mb4");
             self::$databaseProva = $nome;
             self::$connessione->select_db($nome);
-            foreach (['01-crea-utenti.sql', '08-tipi-abbonamento.sql', '09-abbonamenti-pagamenti.sql', '10-estende-abbonamenti.sql'] as $file) {
+            foreach (['01-crea-utenti.sql', '08-tipi-abbonamento.sql', '09-abbonamenti-pagamenti.sql', '10-estende-abbonamenti.sql', '11-riporto-ingressi.sql'] as $file) {
                 self::eseguiMigration($file);
             }
         } catch (Throwable $errore) {
