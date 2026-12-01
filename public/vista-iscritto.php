@@ -26,10 +26,14 @@ if (!$autorizzazione->haAccessoA(['ISCRITTO'])) {
 $mostraCertificato = $autorizzazione->haRuolo('ISCRITTO');
 $statoCertificato = null;
 $scadenza = null;
+$certificatoInAttesa = null;
 
 if ($mostraCertificato) {
     try {
-        $certificato = (new CertificatoMedicoRepository())->trovaPerUtente($idUtente);
+        $repositoryCertificati = new CertificatoMedicoRepository();
+
+        $certificato = $repositoryCertificati->trovaPerUtente($idUtente);
+        $certificatoInAttesa = $repositoryCertificati->trovaInAttesaPerUtente($idUtente);
         $dataScadenza = $certificato['data_scadenza'] ?? null;
         $scadenza = $dataScadenza === null ? null : new DateTimeImmutable($dataScadenza);
         $statoCertificato = CertificatoMedicoService::stato($dataScadenza);
@@ -79,16 +83,43 @@ if ($mostraCertificato) {
                 <div>
                     <div class="member-certificate-heading">
                         <h2 id="member-certificate-title">Certificato medico</h2>
-                        <span class="member-status <?= strtolower($statoCertificato ?? 'indisponibile') ?>">
-                            <?= $etichettaCertificato ?>
+                        <span class="member-status <?= $certificatoInAttesa !== null
+                            ? 'pending'
+                            : strtolower($statoCertificato ?? 'indisponibile') ?>">
+                            <?= $certificatoInAttesa !== null
+                                ? 'In attesa di verifica*'
+                                : $etichettaCertificato ?>
                         </span>
                     </div>
 
-                    <?php if ($scadenza !== null): ?>
-                        <p>Scadenza <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time></p>
-                    <?php endif; ?>
-                    <?php if ($indicazioneCertificato !== null): ?>
-                        <p><?= $indicazioneCertificato ?></p>
+                    <?php if ($certificatoInAttesa !== null): ?>
+                        <p role="status">
+                            *Certificato caricato correttamente.
+                            La Reception deve ancora controllare il documento.
+                        </p>
+
+                        <?php if ($statoCertificato === 'SCADUTO' && $scadenza !== null): ?>
+                            <p>
+                                Il certificato precedente è scaduto il
+                                <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time>.
+                            </p>
+                        <?php elseif ($statoCertificato === 'VALIDO' && $scadenza !== null): ?>
+                            <p>
+                                Il certificato attualmente valido scade il
+                                <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time>.
+                            </p>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <?php if ($scadenza !== null): ?>
+                            <p>
+                                Scadenza
+                                <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time>
+                            </p>
+                        <?php endif; ?>
+
+                        <?php if ($indicazioneCertificato !== null): ?>
+                            <p><?= $indicazioneCertificato ?></p>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
 
@@ -96,7 +127,10 @@ if ($mostraCertificato) {
                     Dettagli certificato <span aria-hidden="true">&rarr;</span>
                 </a>
                 <a class="button secondary member-action" href="carica-certificato.php">
-                    Carica certificato medico <span aria-hidden="true">&rarr;</span>
+                    <?= $certificatoInAttesa !== null
+                        ? 'Visualizza caricamento'
+                        : 'Carica certificato medico' ?>
+                    <span aria-hidden="true">&rarr;</span>
                 </a>
             </section>
         <?php endif; ?>

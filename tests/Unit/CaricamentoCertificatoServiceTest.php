@@ -123,9 +123,12 @@ final class CaricamentoCertificatoServiceTest extends TestCase
 
         $archivio->method('salva')->willReturn($nomeSalvato);
 
-        $repo->method('salvaInAttesa')->willThrowException(
-            new mysqli_sql_exception('Errore database', 1000)
-        );
+        $repo->expects(self::once())
+            ->method('salvaInAttesa')
+            ->with(7, $nomeSalvato)
+            ->willThrowException(
+                new mysqli_sql_exception('Errore database', 1000)
+            );
 
         $archivio->expects(self::once())
             ->method('elimina')
@@ -150,9 +153,12 @@ final class CaricamentoCertificatoServiceTest extends TestCase
         $repo->method('trovaInAttesaPerUtente')->willReturn(null);
         $archivio->method('salva')->willReturn($nomeSalvato);
 
-        $repo->method('salvaInAttesa')->willThrowException(
-            new mysqli_sql_exception('Duplicato', 1062)
-        );
+        $repo->expects(self::once())
+            ->method('salvaInAttesa')
+            ->with(7, $nomeSalvato)
+            ->willThrowException(
+                new mysqli_sql_exception('Duplicato', 1062)
+            );
 
         $archivio->expects(self::once())
             ->method('elimina')
