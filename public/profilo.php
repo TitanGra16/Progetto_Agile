@@ -46,9 +46,15 @@ if ($mostraCertificato) {
 
 [$etichettaCertificato, $indicazioneCertificato] = match ($statoCertificato) {
     'VALIDO' => ['Valido', null],
-    'SCADUTO' => ['Scaduto', 'Consegna un certificato aggiornato in reception per continuare a usare i servizi del centro.'],
-    'ASSENTE' => ['Assente', 'Consegna il tuo certificato medico in reception per poter usare i servizi del centro.'],
-    default => ['Stato non disponibile', 'Riprova più tardi o chiedi informazioni in reception.'],
+    'SCADUTO' => ['Scaduto', null],
+    'ASSENTE' => [
+        'Assente',
+        'Non risulta alcun certificato medico. Caricane uno oppure consegnalo in reception.'
+    ],
+    default => [
+        'Stato non disponibile',
+        'Riprova più tardi o chiedi informazioni in reception.'
+    ],
 };
 ?>
 <!DOCTYPE html>
@@ -122,38 +128,74 @@ if ($mostraCertificato) {
                 <section class="panel profile-panel profile-certificate" aria-labelledby="titolo-certificato">
                     <div class="member-certificate-heading">
                         <h2 id="titolo-certificato">Certificato medico</h2>
-                        <span class="member-status <?= strtolower($statoCertificato ?? 'indisponibile') ?>">
-                            <?= $etichettaCertificato ?>
+                        <span class="member-status <?= $certificatoInAttesa !== null
+                            ? 'pending'
+                            : strtolower($statoCertificato ?? 'indisponibile') ?>">
+                            <?= $certificatoInAttesa !== null
+                                ? 'In attesa di verifica'
+                                : $etichettaCertificato ?>
                         </span>
                     </div>
 
-                    <?php if ($scadenza !== null): ?>
+                    <?php if ($certificatoInAttesa === null && $scadenza !== null): ?>
                         <dl class="profile-expiry">
                             <dt>Data di scadenza</dt>
-                            <dd><time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time></dd>
+                            <dd>
+                                <time datetime="<?= $scadenza->format('Y-m-d') ?>">
+                                    <?= $scadenza->format('d/m/Y') ?>
+                                </time>
+                            </dd>
                         </dl>
                     <?php endif; ?>
 
-                    <?php if ($indicazioneCertificato !== null): ?>
+                    <?php if ($certificatoInAttesa === null && $indicazioneCertificato !== null): ?>
                         <p><?= $indicazioneCertificato ?></p>
+                    <?php endif; ?>
+
+                    <?php if ($certificatoInAttesa === null && $statoCertificato === 'SCADUTO'): ?>
+                        <p>
+                            Il certificato è scaduto. Puoi caricarne uno nuovo
+                            direttamente dal portale oppure consegnarlo in reception.
+                        </p>
                     <?php endif; ?>
 
                     <?php if ($certificatoInAttesa !== null): ?>
                         <div class="certificate-pending-notice" role="status">
-                            <div class="member-certificate-heading">
-                                <strong>Nuovo documento caricato</strong>
-                                <span class="member-status pending">In attesa di verifica</span>
-                            </div>
-                            <p>La Reception deve ancora controllare il nuovo PDF. Lo stato del certificato precedente,
-                                mostrato sopra, resta invariato fino all'approvazione.</p>
-                            <p>Caricato il
-                                <time datetime="<?= htmlspecialchars($certificatoInAttesa['caricato_at'], ENT_QUOTES, 'UTF-8') ?>"><?= (new DateTimeImmutable($certificatoInAttesa['caricato_at']))->format('d/m/Y H:i') ?></time>.
+                            <strong>Nuovo documento caricato</strong>
+
+                            <p>
+                                La Reception deve ancora controllare il nuovo PDF.
+                                Il documento sarà considerato valido soltanto
+                                dopo l'approvazione.
+                            </p>
+
+                            <?php if ($statoCertificato === 'VALIDO'): ?>
+                                <p>
+                                    Il certificato precedente rimane valido
+                                    fino alla sua scadenza.
+                                </p>
+                            <?php endif; ?>
+
+                            <p>
+                                Caricato il
+                                <time datetime="<?= htmlspecialchars(
+                                    $certificatoInAttesa['caricato_at'],
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ) ?>">
+                                    <?= (new DateTimeImmutable(
+                                        $certificatoInAttesa['caricato_at']
+                                    ))->format('d/m/Y H:i') ?>
+                                </time>.
                             </p>
                         </div>
                     <?php endif; ?>
 
-                    <a class="button secondary member-action" href="carica-certificato.php">
-                        <?= $certificatoInAttesa !== null ? 'Visualizza caricamento' : 'Carica un nuovo certificato' ?>
+                    <a class="button secondary member-action certificate-upload-action"
+                       href="carica-certificato.php">
+                        <?= $certificatoInAttesa !== null
+                            ? 'Visualizza caricamento'
+                            : 'Carica un nuovo certificato' ?>
                     </a>
                 </section>
             <?php endif; ?>
