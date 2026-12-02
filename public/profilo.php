@@ -29,10 +29,13 @@ $ruoli = (new AutorizzazioneService())->getRuoliUtente();
 $mostraCertificato = in_array('ISCRITTO', $ruoli, true);
 $statoCertificato = null;
 $scadenza = null;
+$certificatoInAttesa = null;
 
 if ($mostraCertificato) {
     try {
-        $certificato = (new CertificatoMedicoRepository())->trovaPerUtente($idUtente);
+        $repositoryCertificati = new CertificatoMedicoRepository();
+        $certificato = $repositoryCertificati->trovaPerUtente($idUtente);
+        $certificatoInAttesa = $repositoryCertificati->trovaInAttesaPerUtente($idUtente);
         $dataScadenza = $certificato['data_scadenza'] ?? null;
         $scadenza = $dataScadenza === null ? null : new DateTimeImmutable($dataScadenza);
         $statoCertificato = CertificatoMedicoService::stato($dataScadenza);
@@ -134,6 +137,24 @@ if ($mostraCertificato) {
                     <?php if ($indicazioneCertificato !== null): ?>
                         <p><?= $indicazioneCertificato ?></p>
                     <?php endif; ?>
+
+                    <?php if ($certificatoInAttesa !== null): ?>
+                        <div class="certificate-pending-notice" role="status">
+                            <div class="member-certificate-heading">
+                                <strong>Nuovo documento caricato</strong>
+                                <span class="member-status pending">In attesa di verifica</span>
+                            </div>
+                            <p>La Reception deve ancora controllare il nuovo PDF. Lo stato del certificato precedente,
+                                mostrato sopra, resta invariato fino all'approvazione.</p>
+                            <p>Caricato il
+                                <time datetime="<?= htmlspecialchars($certificatoInAttesa['caricato_at'], ENT_QUOTES, 'UTF-8') ?>"><?= (new DateTimeImmutable($certificatoInAttesa['caricato_at']))->format('d/m/Y H:i') ?></time>.
+                            </p>
+                        </div>
+                    <?php endif; ?>
+
+                    <a class="button secondary member-action" href="carica-certificato.php">
+                        <?= $certificatoInAttesa !== null ? 'Visualizza caricamento' : 'Carica un nuovo certificato' ?>
+                    </a>
                 </section>
             <?php endif; ?>
         </div>

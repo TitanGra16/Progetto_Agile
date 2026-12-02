@@ -83,43 +83,29 @@ if ($mostraCertificato) {
                 <div>
                     <div class="member-certificate-heading">
                         <h2 id="member-certificate-title">Certificato medico</h2>
-                        <span class="member-status <?= $certificatoInAttesa !== null
-                            ? 'pending'
-                            : strtolower($statoCertificato ?? 'indisponibile') ?>">
-                            <?= $certificatoInAttesa !== null
-                                ? 'In attesa di verifica*'
-                                : $etichettaCertificato ?>
+                        <span class="member-status <?= strtolower($statoCertificato ?? 'indisponibile') ?>">
+                            <?= $etichettaCertificato ?>
                         </span>
                     </div>
 
-                    <?php if ($certificatoInAttesa !== null): ?>
-                        <p role="status">
-                            *Certificato caricato correttamente.
-                            La Reception deve ancora controllare il documento.
+                    <?php if ($scadenza !== null): ?>
+                        <p>Scadenza del certificato verificato:
+                            <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time>
                         </p>
+                    <?php endif; ?>
+                    <?php if ($indicazioneCertificato !== null): ?>
+                        <p><?= $indicazioneCertificato ?></p>
+                    <?php endif; ?>
 
-                        <?php if ($statoCertificato === 'SCADUTO' && $scadenza !== null): ?>
-                            <p>
-                                Il certificato precedente è scaduto il
-                                <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time>.
-                            </p>
-                        <?php elseif ($statoCertificato === 'VALIDO' && $scadenza !== null): ?>
-                            <p>
-                                Il certificato attualmente valido scade il
-                                <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time>.
-                            </p>
-                        <?php endif; ?>
-                    <?php else: ?>
-                        <?php if ($scadenza !== null): ?>
-                            <p>
-                                Scadenza
-                                <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time>
-                            </p>
-                        <?php endif; ?>
-
-                        <?php if ($indicazioneCertificato !== null): ?>
-                            <p><?= $indicazioneCertificato ?></p>
-                        <?php endif; ?>
+                    <?php if ($certificatoInAttesa !== null): ?>
+                        <div class="certificate-pending-notice" role="status">
+                            <div class="member-certificate-heading">
+                                <strong>Nuovo documento</strong>
+                                <span class="member-status pending">In attesa di verifica</span>
+                            </div>
+                            <p>Il nuovo PDF è stato caricato ma non ancora approvato dalla Reception.
+                                Fino alla verifica resta valido soltanto l'eventuale certificato precedente non scaduto.</p>
+                        </div>
                     <?php endif; ?>
                 </div>
 
