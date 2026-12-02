@@ -115,3 +115,8 @@
         max-width: none;
     }
 }
+
+.profile-certificate .certificate-upload-action {
+    display: inline-flex;
+    margin-top: 22px;
+}

@@ -26,10 +26,14 @@ if (!$autorizzazione->haAccessoA(['ISCRITTO'])) {
 $mostraCertificato = $autorizzazione->haRuolo('ISCRITTO');
 $statoCertificato = null;
 $scadenza = null;
+$certificatoInAttesa = null;
 
 if ($mostraCertificato) {
     try {
-        $certificato = (new CertificatoMedicoRepository())->trovaPerUtente($idUtente);
+        $repositoryCertificati = new CertificatoMedicoRepository();
+
+        $certificato = $repositoryCertificati->trovaPerUtente($idUtente);
+        $certificatoInAttesa = $repositoryCertificati->trovaInAttesaPerUtente($idUtente);
         $dataScadenza = $certificato['data_scadenza'] ?? null;
         $scadenza = $dataScadenza === null ? null : new DateTimeImmutable($dataScadenza);
         $statoCertificato = CertificatoMedicoService::stato($dataScadenza);
@@ -85,15 +89,34 @@ if ($mostraCertificato) {
                     </div>
 
                     <?php if ($scadenza !== null): ?>
-                        <p>Scadenza <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time></p>
+                        <p>Scadenza del certificato verificato:
+                            <time datetime="<?= $scadenza->format('Y-m-d') ?>"><?= $scadenza->format('d/m/Y') ?></time>
+                        </p>
                     <?php endif; ?>
                     <?php if ($indicazioneCertificato !== null): ?>
                         <p><?= $indicazioneCertificato ?></p>
+                    <?php endif; ?>
+
+                    <?php if ($certificatoInAttesa !== null): ?>
+                        <div class="certificate-pending-notice" role="status">
+                            <div class="member-certificate-heading">
+                                <strong>Nuovo documento</strong>
+                                <span class="member-status pending">In attesa di verifica</span>
+                            </div>
+                            <p>Il nuovo PDF è stato caricato ma non ancora approvato dalla Reception.
+                                Fino alla verifica resta valido soltanto l'eventuale certificato precedente non scaduto.</p>
+                        </div>
                     <?php endif; ?>
                 </div>
 
                 <a class="button secondary member-action" href="profilo.php#titolo-certificato">
                     Dettagli certificato <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="button secondary member-action" href="carica-certificato.php">
+                    <?= $certificatoInAttesa !== null
+                        ? 'Visualizza caricamento'
+                        : 'Carica certificato medico' ?>
+                    <span aria-hidden="true">&rarr;</span>
                 </a>
             </section>
         <?php endif; ?>
