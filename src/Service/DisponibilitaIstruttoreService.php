@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ladythelemons\Fitslot\Service;
+
+use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;
+
+class DisponibilitaIstruttoreService
+{
+    public const GIORNI = [
+        1 => 'Lunedì',
+        2 => 'Martedì',
+        3 => 'Mercoledì',
+        4 => 'Giovedì',
+        5 => 'Venerdì',
+        6 => 'Sabato',
+        7 => 'Domenica',
+    ];
+
+    public function __construct(private DisponibilitaIstruttoreRepository $repository)
+    {
+    }
+
+    public function crea(int $accountId, array $input): array
+    {
+        $disponibilita = $this->repository->trovaPerAccount($accountId);
+        $verifica = $this->valida($accountId, $input, $disponibilita);
+        if ($verifica['errori'] !== []) {
+            return $this->errore($verifica['errori']);
+        }
+
+        $id = $this->repository->salva(
+            $accountId,
+            $verifica['dati']['giorno_settimana'],
+            $verifica['dati']['ora_inizio'],
+            $verifica['dati']['ora_fine']
+        );
+
+        return [
+            'esito' => 'ok',
+            'messaggio' => 'Disponibilità salvata.',
+            'errori' => [],
+            'id' => $id,
+        ];
+    }
+
+    public function aggiorna(int $id, int $accountId, array $input): array
+    {
+        $esistente = $this->repository->trovaPerId($id, $accountId);
+        if ($esistente === null) {
+            return $this->errore(['id' => 'Disponibilità non trovata.']);
+        }
+
+        $disponibilita = $this->repository->trovaPerAccount($accountId);
+        $verifica = $this->valida($accountId, $input, $disponibilita, $id);
+        if ($verifica['errori'] !== []) {
+            return $this->errore($verifica['errori']);
+        }
+
+        $this->repository->aggiorna(
+            $id,
+            $accountId,
+            $verifica['dati']['giorno_settimana'],
+            $verifica['dati']['ora_inizio'],
+            $verifica['dati']['ora_fine']
+        );
+
+        return [
+            'esito' => 'ok',
+            'messaggio' => 'Disponibilità aggiornata.',
+            'errori' => [],
+            'id' => $id,
+        ];
+    }
+
+    public function elimina(int $id, int $accountId): array
+    {
+        if ($this->repository->trovaPerId($id, $accountId) === null) {
+            return $this->errore(['id' => 'Disponibilità non trovata.']);
+        }
+
+        $this->repository->elimina($id, $accountId);
+
+        return [
+            'esito' => 'ok',
+            'messaggio' => 'Disponibilità eliminata.',
+            'errori' => [],
+            'id' => $id,
+        ];
+    }
+
+    /**
+     * @param list<array{id: int, account_id: int, giorno_settimana: int, ora_inizio: string, ora_fine: string}> $esistenti
+     * @return array{dati: array{giorno_settimana: int, ora_inizio: string, ora_fine: string}, errori: array<string, string>}
+     */
+    public function valida(
+        int $accountId,
+        array $input,
+        array $esistenti = [],
+        ?int $idDaEscludere = null
+    ): array {
+        $errori = [];
+        $giorno = filter_var($input['giorno_settimana'] ?? null, FILTER_VALIDATE_INT);
+        $oraInizio = $this->normalizzaOra($input['ora_inizio'] ?? null);
+        $oraFine = $this->normalizzaOra($input['ora_fine'] ?? null);
+
+        if ($accountId <= 0) {
+            $errori['account_id'] = 'Account istruttore non valido.';
+        }
+        if (!is_int($giorno) || !isset(self::GIORNI[$giorno])) {
+            $errori['giorno_settimana'] = 'Seleziona un giorno della settimana valido.';
+        }
+        if ($oraInizio === null) {
+            $errori['ora_inizio'] = 'Inserisci un orario di inizio valido.';
+        }
+        if ($oraFine === null) {
+            $errori['ora_fine'] = 'Inserisci un orario di fine valido.';
+        }
+
+        if ($oraInizio !== null && $oraFine !== null) {
+            if ($oraInizio >= $oraFine) {
+                $errori['orari'] = 'L’orario di fine deve essere successivo all’orario di inizio.';
+            }
+        }
+
+        if ($errori === [] && $this->sovrapposta($giorno, $oraInizio, $oraFine, $esistenti, $idDaEscludere)) {
+            $errori['orari'] = 'La disponibilità si sovrappone a un intervallo già inserito.';
+        }
+
+        return [
+            'dati' => [
+                'giorno_settimana' => is_int($giorno) ? $giorno : 0,
+                'ora_inizio' => $oraInizio ?? '',
+                'ora_fine' => $oraFine ?? '',
+            ],
+            'errori' => $errori,
+        ];
+    }
+
+    private function sovrapposta(
+        int $giorno,
+        string $oraInizio,
+        string $oraFine,
+        array $esistenti,
+        ?int $idDaEscludere
+    ): bool {
+        foreach ($esistenti as $esistente) {
+            if ($esistente['id'] === $idDaEscludere || $esistente['giorno_settimana'] !== $giorno) {
+                continue;
+            }
+
+            if ($oraInizio < substr($esistente['ora_fine'], 0, 5)
+                && $oraFine > substr($esistente['ora_inizio'], 0, 5)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function normalizzaOra(mixed $valore): ?string
+    {
+        if (!is_string($valore) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $valore)) {
+            return null;
+        }
+
+        return $valore;
+    }
+
+    private function errore(array $errori): array
+    {
+        return [
+            'esito' => 'errore',
+            'messaggio' => 'Controlla i dati inseriti.',
+            'errori' => $errori,
+            'id' => null,
+        ];
+    }
+}

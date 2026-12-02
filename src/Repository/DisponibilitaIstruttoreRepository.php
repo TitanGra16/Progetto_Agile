@@ -48,6 +48,36 @@ class DisponibilitaIstruttoreRepository
     }
 
     /**
+     * Restituisce una disponibilità solo se appartiene all'account indicato.
+     *
+     * @return array{id: int, account_id: int, giorno_settimana: int, ora_inizio: string, ora_fine: string}|null
+     */
+    public function trovaPerId(int $id, int $accountId): ?array
+    {
+        $query = $this->connessione->prepare(
+            'SELECT id, account_id, giorno_settimana, ora_inizio, ora_fine
+             FROM disponibilita_istruttori
+             WHERE id = ? AND account_id = ?'
+        );
+        $query->bind_param('ii', $id, $accountId);
+        $query->execute();
+        $riga = $query->get_result()->fetch_assoc();
+        $query->close();
+
+        if ($riga === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $riga['id'],
+            'account_id' => (int) $riga['account_id'],
+            'giorno_settimana' => (int) $riga['giorno_settimana'],
+            'ora_inizio' => $riga['ora_inizio'],
+            'ora_fine' => $riga['ora_fine'],
+        ];
+    }
+
+    /**
      * @return list<array{id: int, account_id: int, nome: string, cognome: string, giorno_settimana: int, ora_inizio: string, ora_fine: string}>
      */
     public function trovaTutte(): array
