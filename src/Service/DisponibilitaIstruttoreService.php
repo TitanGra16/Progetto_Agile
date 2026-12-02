@@ -22,6 +22,16 @@ class DisponibilitaIstruttoreService
     {
     }
 
+    public function elencaPerAccount(int $accountId): array
+    {
+        return $this->repository->trovaPerAccount($accountId);
+    }
+
+    public function elencaTutte(): array
+    {
+        return $this->repository->trovaTutte();
+    }
+
     public function crea(int $accountId, array $input): array
     {
         $disponibilita = $this->repository->trovaPerAccount($accountId);
