@@ -128,16 +128,12 @@ if ($mostraCertificato) {
                 <section class="panel profile-panel profile-certificate" aria-labelledby="titolo-certificato">
                     <div class="member-certificate-heading">
                         <h2 id="titolo-certificato">Certificato medico</h2>
-                        <span class="member-status <?= $certificatoInAttesa !== null
-                            ? 'pending'
-                            : strtolower($statoCertificato ?? 'indisponibile') ?>">
-                            <?= $certificatoInAttesa !== null
-                                ? 'In attesa di verifica'
-                                : $etichettaCertificato ?>
+                        <span class="member-status <?= strtolower($statoCertificato ?? 'indisponibile') ?>">
+                            <?= $etichettaCertificato ?>
                         </span>
                     </div>
 
-                    <?php if ($certificatoInAttesa === null && $scadenza !== null): ?>
+                    <?php if ($scadenza !== null): ?>
                         <dl class="profile-expiry">
                             <dt>Data di scadenza</dt>
                             <dd>
@@ -162,6 +158,9 @@ if ($mostraCertificato) {
                     <?php if ($certificatoInAttesa !== null): ?>
                         <div class="certificate-pending-notice" role="status">
                             <strong>Nuovo documento caricato</strong>
+                            <span class="member-status pending">
+                                In attesa di verifica
+                            </span>
 
                             <p>
                                 La Reception deve ancora controllare il nuovo PDF.
