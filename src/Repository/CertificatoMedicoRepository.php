@@ -108,4 +108,26 @@ class CertificatoMedicoRepository
             [$utenteId, $nomeFile]
         );
     }
+    
+    /**
+    * UE-52: restituisce tutti i certificati
+    * in attesa di verifica dalla Reception.
+    */
+    public function elencaInAttesa(): array
+    {
+        $risultato = $this->connessione->query(
+            'SELECT
+                c.id,
+                c.utente_id,
+                c.caricato_at,
+                u.nome,
+                u.cognome
+            FROM certificati_medici_in_attesa c
+            INNER JOIN utenti u ON u.id = c.utente_id
+            ORDER BY c.caricato_at ASC, c.id ASC'
+        );
+
+        return $risultato->fetch_all(MYSQLI_ASSOC);
+    }
+
 }
