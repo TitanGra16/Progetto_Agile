@@ -136,3 +136,18 @@
         background-position: 60% center;
     }
 }
+
+.certificate-pending-notice {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-left: 3px solid #e6b16b;
+    border-radius: 10px;
+    background: var(--surface-soft);
+}
+
+.certificate-pending-notice p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    line-height: 1.5;
+}

@@ -113,7 +113,7 @@ class UtenteRepository
      * 
      * @throws \mysqli_sql_exception Se la query fallisce.
      */
-    public function cerca(string $termine): array {
+    public function cerca(string $termine, bool $soloIscritti = false): array {
         // Rimuove eventuali spazi bianchi all'inizio e alla fine del termine di ricerca
         $termine = trim($termine);
         $termineRicerca ='%' . $termine . '%';
@@ -123,16 +123,33 @@ class UtenteRepository
         }
 
         // La ricerca distingue gli accenti ma non distingue maiuscole e minuscole.
-        $query = $this->connessione->prepare(
+        $sql =
             'SELECT id, nome, cognome, data_nascita, recapito, email
              FROM utenti
-            WHERE nome COLLATE utf8mb4_0900_as_ci LIKE ?
-               OR cognome COLLATE utf8mb4_0900_as_ci LIKE ?
-               OR CONCAT(nome, " ", cognome) COLLATE utf8mb4_0900_as_ci LIKE ?
-                OR id = ?
-            ORDER BY cognome, nome, id'
-        );
-        $query->bind_param('sssi', $termineRicerca, $termineRicerca, $termineRicerca, $codice);
+             WHERE (nome COLLATE utf8mb4_0900_as_ci LIKE ?
+                OR cognome COLLATE utf8mb4_0900_as_ci LIKE ?
+                OR CONCAT(nome, " ", cognome) COLLATE utf8mb4_0900_as_ci LIKE ?
+                OR id = ?)';
+
+        if ($soloIscritti) {
+            $sql .=
+                ' AND EXISTS (
+                    SELECT 1
+                    FROM account_ruoli
+                    JOIN ruoli ON ruoli.id = account_ruoli.ruolo_id
+                    WHERE account_ruoli.account_id = utenti.id
+                      AND ruoli.nome = ?
+                )';
+        }
+
+        $sql .= ' ORDER BY cognome, nome, id';
+        $query = $this->connessione->prepare($sql);
+        if ($soloIscritti) {
+            $ruolo = 'ISCRITTO';
+            $query->bind_param('sssis', $termineRicerca, $termineRicerca, $termineRicerca, $codice, $ruolo);
+        } else {
+            $query->bind_param('sssi', $termineRicerca, $termineRicerca, $termineRicerca, $codice);
+        }
         $query->execute();
         $query->bind_result($id, $nome, $cognome, $dataNascita, $recapito, $email);
 
@@ -174,14 +191,14 @@ class UtenteRepository
 
         return $stato;
     }
-    public function trovaPerId(int $id): ?array
+    /** Con $blocca = true serve una transazione gia aperta sulla stessa connessione. */
+    public function trovaPerId(int $id, bool $blocca = false): ?array
     {
-        $query = $this->connessione->prepare(
-            'SELECT nome, cognome, email
-             FROM utenti
-             WHERE id = ?
-             LIMIT 1'
-        );
+        $sql = 'SELECT nome, cognome, email FROM utenti WHERE id = ? LIMIT 1';
+        if ($blocca) {
+            $sql .= ' FOR UPDATE';
+        }
+        $query = $this->connessione->prepare($sql);
 
         $query->bind_param('i', $id);
         $query->execute();

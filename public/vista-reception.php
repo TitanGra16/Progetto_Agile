@@ -57,6 +57,11 @@ if (!$autorizzazione->haAccessoA(['RECEPTION', 'GESTORE'])) {
                 <p>Crea l’anagrafica di un nuovo iscritto.</p>
                 <span class="dashboard-card-arrow" aria-hidden="true">&rarr;</span>
             </a>
+            <a class="feature-card dashboard-card" href="acquisto-abbonamento.php">
+                <h2>Acquisto abbonamento</h2>
+                <p>Assegna un abbonamento e registra il pagamento.</p>
+                <span class="dashboard-card-arrow" aria-hidden="true">&rarr;</span>
+            </a>
             <?php if ($autorizzazione->haAccessoA(['RECEPTION', 'GESTORE'])): ?>
                 <a class="feature-card dashboard-card" href="certificati-medici.php">
                     <h2>Certificati medici</h2>
