@@ -8,10 +8,14 @@ Questi account servono per provare localmente le viste e i permessi della UE-04.
 | Marco Bianchi | `marco.bianchi@example.test` | Reception | `ACTIVE` |
 | Giulia Verdi | `giulia.verdi@example.test` | Istruttore + Iscritto | `ACTIVE` |
 | Giuseppe Rossi | `giuseppe.rossi@example.test` | Gestore | `ACTIVE` |
+| Luca Conti | `luca.conti@example.test` | Iscritto | `ACTIVE` |
+| Sara Neri | `sara.neri@example.test` | Iscritto | `ACTIVE` |
+| Matteo Ricci | `matteo.ricci@example.test` | Iscritto | `ACTIVE` |
+| Elena Galli | `elena.galli@example.test` | Iscritto | `ACTIVE` |
 
 ## Credenziali locali
 
-La password degli account demo attivi (Marco, Giulia e Giuseppe) è `11111111` nel database locale di sviluppo. Anna è in attesa di attivazione e sceglie la propria password tramite il link ricevuto via email.
+La password di tutti gli account demo attivi è `11111111` nel database locale di sviluppo. Anna è in attesa di attivazione e sceglie la propria password tramite il link ricevuto via email. Luca, Sara, Matteo ed Elena sono già attivi per provare gli acquisti UE-10 senza passare dall'attivazione email.
 
 ## Email di attivazione in locale
 

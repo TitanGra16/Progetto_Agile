@@ -5,7 +5,11 @@ FROM utenti
 JOIN ruoli ON ruoli.nome = 'ISCRITTO'
 WHERE utenti.email IN (
     'anna.rossi@example.test',
-    'giulia.verdi@example.test'
+    'giulia.verdi@example.test',
+    'luca.conti@example.test',
+    'sara.neri@example.test',
+    'matteo.ricci@example.test',
+    'elena.galli@example.test'
 )
 UNION ALL
 SELECT utenti.id, ruoli.id

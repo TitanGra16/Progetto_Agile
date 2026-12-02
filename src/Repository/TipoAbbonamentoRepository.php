@@ -33,9 +33,14 @@ class TipoAbbonamentoRepository
     }
 
     /** @return array<string,mixed>|null */
-    public function trovaPerId(int $id): ?array
+    public function trovaPerId(int $id, bool $blocca = false): ?array
     {
-        $risultato = $this->connessione->execute_query('SELECT * FROM tipi_abbonamento WHERE id = ?', [$id]);
+        // Il blocco impedisce modifiche al catalogo durante la transazione di acquisto.
+        $sql = 'SELECT * FROM tipi_abbonamento WHERE id = ?';
+        if ($blocca) {
+            $sql .= ' FOR UPDATE';
+        }
+        $risultato = $this->connessione->execute_query($sql, [$id]);
         $riga = $risultato->fetch_assoc();
 
         if ($riga === null) {
