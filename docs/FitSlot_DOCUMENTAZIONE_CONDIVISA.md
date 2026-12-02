@@ -485,7 +485,11 @@ L'abbonamento ridotto è utilizzabile soltanto per attività che **iniziano fra 
 - **[OPERATIVA]** Per evitare sovrapposizioni fra piani diversi, un iscritto ha **un solo abbonamento attivo alla volta**.
 - **[OPERATIVA]** Il rinnovo di un mensile o annuale acquistato in anticipo può partire **alla scadenza** del precedente.
 
-**[DA CONFERMARE — punto importante]** L'ultima frase del documento consolidato parla genericamente di «rinnovo che parte alla scadenza», ma i pacchetti **non scadono**. Il modo esatto di acquistare un nuovo pacchetto mentre uno vecchio ha ancora crediti **non è definito in modo univoco dai due file**. Una soluzione semplice già discussa durante il lavoro sul backlog è attivare il nuovo pacchetto **solo quando il precedente ha esaurito i crediti**; va però fissata esplicitamente dal gruppo prima di implementare quel caso, per non presentarla come una regola del professore.
+**[INDICAZIONE UTENTE PER UE-10 — 1 dicembre 2026]** Acquistando un nuovo piano a ingressi, i crediti residui si sommano a quelli acquistati: **3 residui + 7 nuovi = 10 disponibili**. Non si attende l'esaurimento del precedente. L'implementazione consente il riporto fra piani con gli stessi servizi; un cambio di servizi o il passaggio fra crediti e durata temporale con un piano ancora valido viene rifiutato, in attesa di una regola specifica.
+
+Nella tabella `abbonamenti`, `ingressi_iniziali` conserva la quantità comprata e `ingressi_riportati` quella proveniente dai piani precedenti; `ingressi_residui` contiene il saldo utilizzabile. Il vecchio saldo viene azzerato per trasferimento, non per consumo. Le righe precedenti, le condizioni acquistate e i loro pagamenti rimangono nello storico. Tutte le operazioni, incluso il pagamento UE-09, fanno parte della stessa transazione.
+
+Per UE-12, un piano è attivo se è `CONFERMATO`, ha un pagamento, è già iniziato e non è scaduto (TEMPO) oppure ha ingressi residui (SINGOLO/PACCHETTO). La scadenza temporale è **esclusa**: il rinnovo inizia in quel giorno, dopo l'ultimo piano già programmato. I mesi sono di calendario, limitando il giorno all'ultimo del mese di arrivo se necessario. I titoli `REGISTRATO` della UE-09 non vengono attivati automaticamente.
 
 ### Pagamenti e ricevute
 
@@ -674,7 +678,7 @@ Questi elementi sono lasciati espliciti per **non fingere che i due documenti st
 | Tema | Che cosa risulta dalle fonti | Che cosa resta da decidere |
 |---|---|---|
 | **Prezzo pacchetto 10 ingressi** | Il pacchetto è richiesto dalla traccia; il documento operativo propone **100 €**. | Confermare che il prezzo proposto sia stato accettato dall'intero gruppo. |
-| **Rinnovo di pacchetti senza scadenza** | Un solo abbonamento attivo; il rinnovo «alla scadenza» funziona per mensile/annuale, non per pacchetti senza scadenza. | Formalizzare se il nuovo pacchetto parte all'esaurimento del precedente o come si gestisce un acquisto anticipato. |
+| **Rinnovo di pacchetti senza scadenza** | Per UE-10 l'utente ha indicato di sommare i crediti residui ai nuovi ingressi (1 dicembre 2026). | Restano da definire i cambi di servizi o fra piani a crediti e a tempo con un titolo ancora valido; non vengono effettuati automaticamente. |
 | **Ingresso singolo** | Il listino prevede **15 €**, ma il ciclo operativo è descritto soprattutto per i pacchetti. | Precisare se si registra come titolo monouso/credito singolo e quando si attiva. |
 | **Idoneità allo sconto studenti** | È necessario applicare lo sconto solo a chi ne ha diritto. | Decidere la modalità concreta di verifica (in reception o dichiarazione poi validata). |
 | **Numero minimo dei corsi** | Il gestore sceglie una soglia, sempre non superiore alla capienza. | Definire il valore per **ogni corso effettivamente creato**; non esiste una soglia fissa universale nei materiali. |

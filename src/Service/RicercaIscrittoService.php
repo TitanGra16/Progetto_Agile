@@ -17,9 +17,9 @@ class RicercaIscrittoService
     }
 
 
-    public function cerca(string $termine): array
+    public function cerca(string $termine, bool $soloIscritti = false): array
     {
-        $risultati = $this->archivio->cerca($termine);
+        $risultati = $this->archivio->cerca($termine, $soloIscritti);
         $messaggio = '';
 
         if ($risultati === []) {

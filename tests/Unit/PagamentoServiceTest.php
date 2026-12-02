@@ -109,4 +109,21 @@ final class PagamentoServiceTest extends TestCase
             $risultato['errori']['abbonamento_id']
         );
     }
+
+    public function testPartecipaAllaTransazioneDelChiamanteSenzaCommit(): void
+    {
+        $this->connessione->expects(self::never())->method('begin_transaction');
+        $this->connessione->expects(self::never())->method('commit');
+        $this->connessione->expects(self::never())->method('rollback');
+        $this->abbonamenti->expects(self::once())->method('trovaPerId')
+            ->with(42, true)->willReturn(['prezzo_concordato' => '85.00']);
+        $this->pagamenti->expects(self::once())->method('crea')->with(42, '85.00', 'CARTA')->willReturn(7);
+
+        $risultato = $this->servizio->registra([
+            'abbonamento_id' => 42, 'metodo_pagamento' => 'CARTA',
+        ], false);
+
+        self::assertSame('ok', $risultato['esito']);
+        self::assertSame(7, $risultato['id']);
+    }
 }

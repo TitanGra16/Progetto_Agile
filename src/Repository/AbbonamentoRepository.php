@@ -20,16 +20,14 @@ class AbbonamentoRepository
 
     /**
      * Con $blocca = true, il chiamante deve avere gia aperto una transazione.
-     * Non crea ne attiva abbonamenti: tali operazioni spettano alla UE-10.
      *
-     * @return array{id: int, utente_id: int, tipo_abbonamento_id: int, prezzo_concordato: string}|null
+     * @return array<string, mixed>|null
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
     public function trovaPerId(int $id, bool $blocca = false): ?array
     {
         try {
-            $sql = 'SELECT id, utente_id, tipo_abbonamento_id, prezzo_concordato
-                    FROM abbonamenti WHERE id = ?';
+            $sql = 'SELECT * FROM abbonamenti WHERE id = ?';
             if ($blocca) {
                 $sql .= ' FOR UPDATE';
             }
@@ -38,13 +36,109 @@ class AbbonamentoRepository
                 return null;
             }
 
-            $riga['id'] = (int) $riga['id'];
-            $riga['utente_id'] = (int) $riga['utente_id'];
-            $riga['tipo_abbonamento_id'] = (int) $riga['tipo_abbonamento_id'];
-
-            return $riga;
+            return $this->normalizzaRiga($riga);
         } catch (mysqli_sql_exception $errore) {
             throw new RuntimeException('Impossibile recuperare l’acquisto.', $errore->getCode(), $errore);
         }
+    }
+
+    /**
+     * Salva le condizioni gia validate dal servizio, senza aprire o chiudere transazioni.
+     * Il codice MySQL viene conservato per riconoscere una chiave acquisto duplicata.
+     *
+     * @param array<string, mixed> $dati
+     */
+    public function crea(array $dati): int
+    {
+        $servizi = json_encode($dati['servizi_inclusi'], JSON_THROW_ON_ERROR);
+
+        try {
+            $this->connessione->execute_query(
+                'INSERT INTO abbonamenti
+                 (utente_id, tipo_abbonamento_id, prezzo_concordato, nome_acquistato,
+                  categoria_acquistata, servizi_inclusi, durata_mesi, data_inizio,
+                  data_scadenza, ingressi_iniziali, ingressi_residui, stato, chiave_acquisto, ingressi_riportati)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                    $dati['utente_id'], $dati['tipo_abbonamento_id'], $dati['prezzo_concordato'],
+                    $dati['nome_acquistato'], $dati['categoria_acquistata'], $servizi,
+                    $dati['durata_mesi'], $dati['data_inizio'], $dati['data_scadenza'],
+                    $dati['ingressi_iniziali'], $dati['ingressi_residui'], $dati['stato'],
+                    $dati['chiave_acquisto'], $dati['ingressi_riportati'] ?? 0,
+                ]
+            );
+
+            return (int) $this->connessione->insert_id;
+        } catch (mysqli_sql_exception $errore) {
+            throw new RuntimeException('Impossibile salvare l’abbonamento.', $errore->getCode(), $errore);
+        }
+    }
+
+    /**
+     * Include lo storico e i rinnovi con data di inizio futura.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function elencaPerUtente(int $utenteId, bool $blocca = false): array
+    {
+        $sql = 'SELECT * FROM abbonamenti WHERE utente_id = ? ORDER BY data_inizio, id';
+        if ($blocca) {
+            $sql .= ' FOR UPDATE';
+        }
+        $risultato = $this->connessione->execute_query(
+            $sql,
+            [$utenteId]
+        );
+        $abbonamenti = [];
+        foreach ($risultato as $riga) {
+            $abbonamenti[] = $this->normalizzaRiga($riga);
+        }
+
+        return $abbonamenti;
+    }
+
+    /** I crediti vengono riportati sul nuovo acquisto nella stessa transazione. */
+    public function trasferisciResidui(int $id): void
+    {
+        $this->connessione->execute_query(
+            'UPDATE abbonamenti SET ingressi_residui = 0 WHERE id = ?', [$id]
+        );
+    }
+
+    /**
+     * La data e in formato YYYY-MM-DD. La scadenza e esclusa dall'intervallo.
+     * Verifica solo l'abbonamento, non l'idoneita a prenotare o accedere al centro.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function trovaAttivo(int $utenteId, string $data): ?array
+    {
+        $riga = $this->connessione->execute_query(
+            "SELECT a.* FROM abbonamenti a
+             INNER JOIN pagamenti p ON p.abbonamento_id = a.id
+             WHERE a.utente_id = ? AND a.stato = 'CONFERMATO' AND a.data_inizio <= ?
+               AND (
+                   (a.categoria_acquistata = 'TEMPO' AND a.data_scadenza > ?)
+                   OR (a.categoria_acquistata IN ('SINGOLO', 'PACCHETTO') AND a.ingressi_residui > 0)
+               )
+             ORDER BY a.data_inizio, a.id LIMIT 1",
+            [$utenteId, $data, $data]
+        )->fetch_assoc();
+
+        return $riga === null ? null : $this->normalizzaRiga($riga);
+    }
+
+    private function normalizzaRiga(array $riga): array
+    {
+        foreach (['id', 'utente_id', 'tipo_abbonamento_id', 'durata_mesi', 'ingressi_iniziali', 'ingressi_residui', 'ingressi_riportati'] as $campo) {
+            if (isset($riga[$campo])) {
+                $riga[$campo] = (int) $riga[$campo];
+            }
+        }
+        if (isset($riga['servizi_inclusi'])) {
+            $riga['servizi_inclusi'] = json_decode($riga['servizi_inclusi'], true, 512, JSON_THROW_ON_ERROR);
+        }
+
+        return $riga;
     }
 }

@@ -25,7 +25,11 @@ class PagamentoService
         $this->abbonamenti = $abbonamenti ?? new AbbonamentoRepository($connessione);
     }
 
-    public function registra(array $input): array
+    /**
+     * Con $gestisciTransazione = false il chiamante deve avere gia aperto una
+     * transazione sulla stessa connessione e gestire commit o rollback.
+     */
+    public function registra(array $input, bool $gestisciTransazione = true): array
     {
         $idInput = $input['abbonamento_id'] ?? null;
         $id = is_string($idInput) || is_int($idInput)
@@ -48,12 +52,16 @@ class PagamentoService
 
         $transazioneAvviata = false;
         try {
-            $this->connessione->begin_transaction();
-            $transazioneAvviata = true;
+            if ($gestisciTransazione) {
+                $this->connessione->begin_transaction();
+                $transazioneAvviata = true;
+            }
             $acquisto = $this->abbonamenti->trovaPerId($id, true);
             if ($acquisto === null) {
-                $transazioneAvviata = false;
-                $this->connessione->rollback();
+                if ($transazioneAvviata) {
+                    $transazioneAvviata = false;
+                    $this->connessione->rollback();
+                }
                 return $this->errore(['abbonamento_id' => 'Acquisto inesistente.']);
             }
 
@@ -62,8 +70,10 @@ class PagamentoService
                 $acquisto['prezzo_concordato'],
                 $metodo
             );
-            $this->connessione->commit();
-            $transazioneAvviata = false;
+            if ($transazioneAvviata) {
+                $this->connessione->commit();
+                $transazioneAvviata = false;
+            }
 
             return [
                 'esito' => 'ok',
