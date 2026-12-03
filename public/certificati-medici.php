@@ -7,7 +7,6 @@ use Ladythelemons\Fitslot\Controller\RicercaIscrittoController;
 use Ladythelemons\Fitslot\DataModel\Utente;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\TokenCsrf;
-use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 
 header('Cache-Control: no-store');
 
@@ -76,14 +75,6 @@ if ($salvataggioRiuscito) {
 
 $scadenzaInviata = $_POST['scadenza'] ?? '';
 $scadenzaModulo = is_string($scadenzaInviata) ? $scadenzaInviata : '';
-try {
-    $certificatiInAttesa = (new CertificatoMedicoRepository())->elencaInAttesa();
-} catch (mysqli_sql_exception $errore) {
-    error_log('UE-52: ' . $errore->getMessage());
-
-    http_response_code(503);
-    exit('Impossibile recuperare i certificati in attesa.');
-}
 
 ?>
 <!DOCTYPE html>
@@ -114,63 +105,6 @@ try {
             <h1>Certificati <span>medici</span></h1>
         </header>
 
-        <section class="panel wide-panel"
-            aria-labelledby="titolo-in-attesa">
-
-            <div class="member-certificate-heading">
-                <h2 id="titolo-in-attesa">
-                    Certificati in attesa di verifica
-                </h2>
-
-                <span class="member-status pending">
-                    <?= count($certificatiInAttesa) ?> in attesa
-                </span>
-            </div>
-
-            <?php if ($certificatiInAttesa === []): ?>
-
-                <p>Non ci sono certificati da verificare.</p>
-
-            <?php else: ?>
-
-                <div class="result-list">
-                    <?php foreach ($certificatiInAttesa as $certificatoInAttesa): ?>
-
-                        <article class="result-card">
-                            <div class="result-card-heading">
-                                <div>
-                                    <h3>
-                                        <?= htmlspecialchars(
-                                            $certificatoInAttesa['nome'] . ' ' .
-                                                $certificatoInAttesa['cognome'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
-                                    </h3>
-
-                                    <p>
-                                        Codice iscritto:
-                                        <?= (int) $certificatoInAttesa['utente_id'] ?>
-                                    </p>
-
-                                    <p>
-                                        Caricato il:
-                                        <?= (new DateTimeImmutable(
-                                            $certificatoInAttesa['caricato_at']
-                                        ))->format('d/m/Y H:i') ?>
-                                    </p>
-                                </div>
-                            </div>
-                        </article>
-
-                    <?php endforeach; ?>
-                </div>
-
-            <?php endif; ?>
-
-        </section>
-
-
         <section class="panel wide-panel" aria-label="Ricerca iscritto">
             <form class="access-form inline-form" method="post" action="certificati-medici.php">
                 <input type="hidden" name="azione" value="cerca">
@@ -193,6 +127,14 @@ try {
                 <p class="access-message access-error" role="alert"><?= htmlspecialchars($erroreCertificato, ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
         </section>
+
+        <div class="certificate-pending-navigation">
+            <a class="button secondary member-action"
+               href="certificati-in-attesa.php">
+                Visualizza certificati in attesa
+                <span aria-hidden="true">&rarr;</span>
+            </a>
+        </div>
 
         <?php if (($ricerca['risultati'] ?? []) !== []): ?>
             <section class="search-results" aria-labelledby="risultati-ricerca">
