@@ -1,6 +1,8 @@
 CREATE TABLE corsi (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
+    tipo_corso ENUM('NORMALE', 'SALA_PESI', 'NUOTO') NOT NULL DEFAULT 'NORMALE',
+    descrizione TEXT NOT NULL,
     ora_inizio TIME NOT NULL,
     durata INT UNSIGNED NOT NULL 
         CHECK (durata >=  60), -- durata in minuti, deve essere maggiore o uguale a 60
@@ -10,7 +12,20 @@ CREATE TABLE corsi (
         CHECK (max_partecipanti > 0),
         CHECK (minimo_partecipanti <= max_partecipanti),
     sala_id BIGINT UNSIGNED NOT NULL,
-    constraint fk_corsi_sale
+    UNIQUE KEY nome_unico (nome),
+    CONSTRAINT fk_corsi_sale
         FOREIGN KEY (sala_id) REFERENCES sale(id)
         ON DELETE RESTRICT
+) Engine=InnoDB;
+
+CREATE TABLE corsi_giorni (
+    corso_id BIGINT UNSIGNED PRIMARY KEY,
+    lunedi BOOLEAN NOT NULL DEFAULT FALSE,
+    martedi BOOLEAN NOT NULL DEFAULT FALSE,
+    mercoledi BOOLEAN NOT NULL DEFAULT FALSE,
+    giovedi BOOLEAN NOT NULL DEFAULT FALSE,
+    venerdi BOOLEAN NOT NULL DEFAULT FALSE,
+    sabato BOOLEAN NOT NULL DEFAULT FALSE,
+    domenica BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (corso_id) REFERENCES corsi(id)
 ) Engine=InnoDB;
