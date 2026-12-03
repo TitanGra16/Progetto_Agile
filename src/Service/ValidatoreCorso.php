@@ -35,7 +35,7 @@ class ValidatoreCorso
             return false;
         }
 
-        foreach (['nome', 'descrizione', 'ora_inizio'] as $campo) {
+        foreach (['nome', 'descrizione', 'ora_inizio', 'ora_fine'] as $campo) {
             if (!isset($corso[$campo]) || !is_string($corso[$campo]) || trim($corso[$campo]) === '') {
                 return false;
             }
@@ -45,18 +45,22 @@ class ValidatoreCorso
             return false;
         }
 
-        if (!$this->validatoreSala->validaOrario(trim($corso['ora_inizio']))) {
+        if (
+            !$this->validatoreSala->validaOrario(trim($corso['ora_inizio']))
+            || !$this->validatoreSala->validaOrario(trim($corso['ora_fine']))
+        ) {
             return false;
         }
 
-        $durata = $this->interoPositivo($corso['durata'] ?? null);
+        $inizioCorso = $this->validatoreSala->orarioInSecondi(trim($corso['ora_inizio']));
+        $fineCorso = $this->validatoreSala->orarioInSecondi(trim($corso['ora_fine']));
         $minimo = $this->interoPositivo($corso['minimo_partecipanti'] ?? null);
         $massimo = $this->interoPositivo($corso['max_partecipanti'] ?? null);
         $salaId = $this->interoPositivo($corso['sala_id'] ?? null);
 
         if (
-            $durata === null
-            || $durata < 60
+            $fineCorso <= $inizioCorso
+            || $fineCorso - $inizioCorso < 3600
             || $minimo === null
             || $massimo === null
             || $minimo > $massimo
@@ -81,24 +85,13 @@ class ValidatoreCorso
 
     private function interoPositivo(mixed $valore): ?int
     {
-        if (is_int($valore)) {
-            return $valore > 0 && $valore <= 4294967295 ? $valore : null;
-        }
-
-        if (!is_string($valore) || !ctype_digit($valore)) {
+        if (
+            !(is_int($valore) || (is_string($valore) && ctype_digit($valore)))
+            || (int) $valore <= 0
+        ) {
             return null;
         }
 
-        $normalizzato = ltrim($valore, '0');
-        if ($normalizzato === '') {
-            return null;
-        }
-
-        if (strlen($normalizzato) > 10) {
-            return null;
-        }
-
-        $intero = (int) $normalizzato;
-        return $intero <= 4294967295 ? $intero : null;
+        return (int) $valore;
     }
 }

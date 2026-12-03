@@ -4,8 +4,9 @@ CREATE TABLE corsi (
     tipo_corso ENUM('NORMALE', 'SALA_PESI', 'NUOTO') NOT NULL DEFAULT 'NORMALE',
     descrizione TEXT NOT NULL,
     ora_inizio TIME NOT NULL,
-    durata INT UNSIGNED NOT NULL 
-        CHECK (durata >=  60), -- durata in minuti, deve essere maggiore o uguale a 60
+    ora_fine TIME NOT NULL,
+    CHECK (ora_fine > ora_inizio),
+    CHECK (TIME_TO_SEC(ora_fine) - TIME_TO_SEC(ora_inizio) >= 3600),
     minimo_partecipanti INT UNSIGNED NOT NULL 
         CHECK (minimo_partecipanti > 0),
     max_partecipanti INT UNSIGNED NOT NULL 

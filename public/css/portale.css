@@ -516,3 +516,8 @@ a.feature-card:hover {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.spacer {
+    display: block;
+    height: 20px;
+}

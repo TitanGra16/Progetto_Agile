@@ -15,7 +15,7 @@ final class ValidatoreCorsoTest extends TestCase
     public function testRifiutaCorsoSottoDurataMinima(): void
     {
         $corso = $this->corsoValido();
-        $corso['durata'] = '59';
+        $corso['ora_fine'] = '10:59';
 
         self::assertFalse((new ValidatoreCorso())->valida($corso));
     }
@@ -44,6 +44,14 @@ final class ValidatoreCorsoTest extends TestCase
         self::assertFalse((new ValidatoreCorso())->valida($corso));
     }
 
+    public function testAccettaIdSalaSuperioreAlRangeDiIntUnsigned(): void
+    {
+        $corso = $this->corsoValido();
+        $corso['sala_id'] = '4294967296';
+
+        self::assertTrue((new ValidatoreCorso())->valida($corso));
+    }
+
     /** @return array<string, mixed> */
     private function corsoValido(): array
     {
@@ -52,7 +60,7 @@ final class ValidatoreCorsoTest extends TestCase
             'tipo_corso' => 'NORMALE',
             'descrizione' => 'Corso di yoga.',
             'ora_inizio' => '10:00',
-            'durata' => '60',
+            'ora_fine' => '11:00',
             'minimo_partecipanti' => '5',
             'max_partecipanti' => '20',
             'sala_id' => '3',

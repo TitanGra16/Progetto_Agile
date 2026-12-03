@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Ladythelemons\Fitslot\Repository\CorsoRepository;
+use Ladythelemons\Fitslot\Exception\ConflittoOrarioCorsoException;
 use Ladythelemons\Fitslot\Service\AggiuntaCorsoService;
 use PHPUnit\Framework\TestCase;
 
@@ -43,10 +44,25 @@ final class AggiuntaCorsoServiceTest extends TestCase
         $repository->expects($this->never())->method('salva');
         $corso = $this->corsoValido();
         $corso['ora_inizio'] = '19:30';
+        $corso['ora_fine'] = '20:30';
 
         $risultato = (new AggiuntaCorsoService($repository))->aggiunge($corso);
 
         self::assertSame('orario_non_valido', $risultato['esito']);
+    }
+
+    public function testRifiutaCorsoSeLaSalaEOccupataNelloStessoOrario(): void
+    {
+        $repository = $this->createMock(CorsoRepository::class);
+        $repository->method('esisteCorsoConNome')->willReturn(false);
+        $repository->method('trovaSala')->willReturn($this->sala());
+        $repository->expects($this->once())
+            ->method('salva')
+            ->willThrowException(new ConflittoOrarioCorsoException());
+
+        $risultato = (new AggiuntaCorsoService($repository))->aggiunge($this->corsoValido());
+
+        self::assertSame('conflitto_orario', $risultato['esito']);
     }
 
     public function testRiservaSalaPesiAlTipoSalaPesi(): void
@@ -95,7 +111,7 @@ final class AggiuntaCorsoServiceTest extends TestCase
             'tipo_corso' => 'NORMALE',
             'descrizione' => 'Corso di yoga.',
             'ora_inizio' => '10:00',
-            'durata' => '60',
+            'ora_fine' => '11:00',
             'minimo_partecipanti' => '5',
             'max_partecipanti' => '20',
             'sala_id' => '3',

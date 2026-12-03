@@ -27,7 +27,7 @@ class AggiuntaCorsoController
             'tipo_corso' => 'NORMALE',
             'descrizione' => '',
             'ora_inizio' => '',
-            'durata' => '',
+            'ora_fine' => '',
             'minimo_partecipanti' => '',
             'max_partecipanti' => '',
             'sala_id' => '',
@@ -44,7 +44,7 @@ class AggiuntaCorsoController
             return $pagina;
         }
 
-        foreach (['nome', 'tipo_corso', 'descrizione', 'ora_inizio', 'durata', 'minimo_partecipanti', 'max_partecipanti', 'sala_id'] as $campo) {
+        foreach (['nome', 'tipo_corso', 'descrizione', 'ora_inizio', 'ora_fine', 'minimo_partecipanti', 'max_partecipanti', 'sala_id'] as $campo) {
             if (!isset($richiesta[$campo]) || !is_string($richiesta[$campo])) {
                 return $this->richiestaNonValida($pagina);
             }

@@ -112,6 +112,8 @@ $giorni = [
             <?php endif; ?>
         </section>
 
+        <div class="spacer"></div>
+
         <section class="panel content-panel" id="nuovo-corso" aria-labelledby="titolo-nuovo-corso">
             <h2 id="titolo-nuovo-corso">Aggiungi un corso</h2>
 
@@ -164,7 +166,7 @@ $giorni = [
 
                     <div class="access-field form-wide">
                         <label for="descrizione">Descrizione</label>
-                        <textarea id="descrizione" name="descrizione" rows="3" maxlength="65535" required><?= htmlspecialchars((string) $dati['descrizione'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
+                        <input id="descrizione" name="descrizione" rows="3" maxlength="65535" required><?= htmlspecialchars((string) $dati['descrizione'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></input>
                     </div>
 
                     <div class="access-field">
@@ -174,10 +176,12 @@ $giorni = [
                     </div>
 
                     <div class="access-field">
-                        <label for="durata">Durata (minuti)</label>
-                        <input id="durata" name="durata" type="number" min="60" step="1"
-                               value="<?= htmlspecialchars((string) $dati['durata'], ENT_QUOTES, 'UTF-8') ?>" required>
+                        <label for="ora_fine">Ora di fine</label>
+                        <input id="ora_fine" name="ora_fine" type="time" step="60"
+                               value="<?= htmlspecialchars((string) $dati['ora_fine'], ENT_QUOTES, 'UTF-8') ?>" required>
                     </div>
+
+                    <p class="access-hint form-wide" id="aiuto-orario-corso">L’orario di fine deve essere successivo a quello di inizio di almeno un’ora.</p>
 
                     <div class="access-field">
                         <label for="minimo_partecipanti">Minimo partecipanti</label>

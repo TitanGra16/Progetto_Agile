@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ladythelemons\Fitslot\Service;
 
+use Ladythelemons\Fitslot\Exception\ConflittoOrarioCorsoException;
 use Ladythelemons\Fitslot\Repository\CorsoRepository;
 
 class AggiuntaCorsoService
@@ -64,9 +65,9 @@ class AggiuntaCorsoService
         }
 
         $inizioCorso = $this->validatoreSala->orarioInSecondi(trim($dati['ora_inizio']));
+        $fineCorso = $this->validatoreSala->orarioInSecondi(trim($dati['ora_fine']));
         $inizioSala = $this->validatoreSala->orarioInSecondi($sala['inizio_occupazione']);
         $fineSala = $this->validatoreSala->orarioInSecondi($sala['fine_occupazione']);
-        $fineCorso = $inizioCorso + ((int) $dati['durata'] * 60);
 
         if ($inizioCorso < $inizioSala || $fineCorso > $fineSala) {
             return [
@@ -77,6 +78,11 @@ class AggiuntaCorsoService
 
         try {
             $idCorso = $this->corsi->salva($dati);
+        } catch (ConflittoOrarioCorsoException) {
+            return [
+                'esito' => 'conflitto_orario',
+                'messaggio' => 'La sala è già occupata in uno dei giorni e negli orari selezionati.',
+            ];
         } catch (\mysqli_sql_exception $errore) {
             if ($errore->getCode() !== 1062) {
                 throw $errore;
