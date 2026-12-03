@@ -48,7 +48,10 @@ if (!$autorizzazione->haAccessoA(['ISTRUTTORE'])) {
 
         <section class="panel content-panel" aria-labelledby="lezioni-disponibilita">
             <h2 id="lezioni-disponibilita">Lezioni e disponibilità</h2>
-            <p class="panel-description">Le funzioni per consultare le lezioni e gestire le disponibilità sono in preparazione.</p>
+            <p class="panel-description">Indica i giorni e gli orari in cui puoi tenere le lezioni.</p>
+            <a class="button primary member-action" href="disponibilita-istruttore.php">
+                Gestisci disponibilità <span aria-hidden="true">&rarr;</span>
+            </a>
             <a class="button secondary member-action" href="profilo.php">
                 Il mio profilo <span aria-hidden="true">&rarr;</span>
             </a>
