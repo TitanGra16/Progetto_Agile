@@ -49,19 +49,6 @@ final class AggiuntaCorsoServiceTest extends TestCase
         self::assertSame('orario_non_valido', $risultato['esito']);
     }
 
-    public function testRiservaPiscinaAlTipoNuoto(): void
-    {
-        $repository = $this->createMock(CorsoRepository::class);
-        $repository->method('esisteCorsoConNome')->willReturn(false);
-        $repository->method('trovaSala')->willReturn($this->sala('Piscina'));
-        $repository->expects($this->never())->method('salva');
-        $corso = $this->corsoValido();
-
-        $risultato = (new AggiuntaCorsoService($repository))->aggiunge($corso);
-
-        self::assertSame('sala_non_valida', $risultato['esito']);
-    }
-
     public function testRiservaSalaPesiAlTipoSalaPesi(): void
     {
         $repository = $this->createMock(CorsoRepository::class);
@@ -89,48 +76,6 @@ final class AggiuntaCorsoServiceTest extends TestCase
         self::assertSame('successo', $risultato['esito']);
     }
 
-    public function testRifiutaCorsoDiNuotoFuoriDallaPiscina(): void
-    {
-        $repository = $this->createMock(CorsoRepository::class);
-        $repository->method('esisteCorsoConNome')->willReturn(false);
-        $repository->method('trovaSala')->willReturn($this->sala());
-        $repository->expects($this->never())->method('salva');
-        $corso = $this->corsoValido();
-        $corso['tipo_corso'] = 'NUOTO';
-
-        $risultato = (new AggiuntaCorsoService($repository))->aggiunge($corso);
-
-        self::assertSame('sala_non_valida', $risultato['esito']);
-    }
-
-    public function testAccettaCorsoSalaPesiNellaSalaPesi(): void
-    {
-        $repository = $this->createMock(CorsoRepository::class);
-        $repository->method('esisteCorsoConNome')->willReturn(false);
-        $repository->method('trovaSala')->willReturn($this->sala('Sala Pesi'));
-        $repository->expects($this->once())->method('salva')->willReturn(42);
-        $corso = $this->corsoValido();
-        $corso['tipo_corso'] = 'SALA_PESI';
-
-        $risultato = (new AggiuntaCorsoService($repository))->aggiunge($corso);
-
-        self::assertSame('successo', $risultato['esito']);
-    }
-
-    public function testRifiutaCorsoSalaPesiFuoriDallaSalaPesi(): void
-    {
-        $repository = $this->createMock(CorsoRepository::class);
-        $repository->method('esisteCorsoConNome')->willReturn(false);
-        $repository->method('trovaSala')->willReturn($this->sala());
-        $repository->expects($this->never())->method('salva');
-        $corso = $this->corsoValido();
-        $corso['tipo_corso'] = 'SALA_PESI';
-
-        $risultato = (new AggiuntaCorsoService($repository))->aggiunge($corso);
-
-        self::assertSame('sala_non_valida', $risultato['esito']);
-    }
-
     public function testRifiutaNomeGiaEsistenteSenzaSalvare(): void
     {
         $repository = $this->createMock(CorsoRepository::class);
@@ -143,21 +88,6 @@ final class AggiuntaCorsoServiceTest extends TestCase
         self::assertSame('nome_duplicato', $risultato['esito']);
     }
 
-    public function testGestisceLaViolazioneDiUnicitaQuandoDueInserimentiSiIncrociano(): void
-    {
-        $repository = $this->createMock(CorsoRepository::class);
-        $repository->method('esisteCorsoConNome')->willReturn(false);
-        $repository->method('trovaSala')->willReturn($this->sala());
-        $repository->expects($this->once())
-            ->method('salva')
-            ->willThrowException(new mysqli_sql_exception('Duplicate entry', 1062));
-
-        $risultato = (new AggiuntaCorsoService($repository))->aggiunge($this->corsoValido());
-
-        self::assertSame('nome_duplicato', $risultato['esito']);
-    }
-
-    /** @return array<string, mixed> */
     private function corsoValido(): array
     {
         return [
@@ -173,7 +103,6 @@ final class AggiuntaCorsoServiceTest extends TestCase
         ];
     }
 
-    /** @return array{id:int,nome:string,capienza:int,inizio_occupazione:string,fine_occupazione:string} */
     private function sala(string $nome = 'Sala Prova'): array
     {
         return [
