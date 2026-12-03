@@ -40,6 +40,7 @@ $metodoPagamento = is_string($input['metodo_pagamento'] ?? null) ? strtoupper(tr
 $iscritti = [];
 $catalogo = [];
 $erroreCaricamento = $pagina['codice_http'] === 503;
+$messaggioCaricamento = '';
 
 try {
     if (!$erroreCaricamento) {
@@ -56,9 +57,10 @@ try {
     }
 } catch (Throwable) {
     $erroreCaricamento = true;
-    $pagina['esito'] = 'errore';
-    $pagina['messaggio'] = 'Non è possibile caricare iscritti e abbonamenti. Riprova più tardi.';
-    http_response_code(503);
+    $messaggioCaricamento = 'Non è possibile caricare iscritti e abbonamenti. Riprova più tardi.';
+    if ($pagina['esito'] !== 'ok') {
+        http_response_code(503);
+    }
 }
 
 foreach ($catalogo as &$piano) {
@@ -109,7 +111,12 @@ foreach ($catalogo as $piano) {
 
             <section class="panel wide-panel content-panel" aria-label="Dati dell’acquisto">
                 <?php if ($pagina['esito'] === 'ok'): ?>
-                    <p class="access-message form-success" role="status"><?= escapeAcquisto($pagina['messaggio']) ?></p>
+                    <p class="access-message form-success" role="status">
+                        <?= escapeAcquisto($pagina['messaggio']) ?> Pagamento registrato.
+                        <?php if (isset($pagina['ricevuta_id'])): ?>
+                            <a class="table-action" href="ricevuta.php?id=<?= (int) $pagina['ricevuta_id'] ?>">Visualizza ricevuta</a>
+                        <?php endif; ?>
+                    </p>
                 <?php elseif ($pagina['messaggio'] !== ''): ?>
                     <div class="access-message access-error" role="alert">
                         <p><?= escapeAcquisto($pagina['messaggio']) ?></p>
@@ -121,6 +128,9 @@ foreach ($catalogo as $piano) {
                             </ul>
                         <?php endif; ?>
                     </div>
+                <?php endif; ?>
+                <?php if ($messaggioCaricamento !== ''): ?>
+                    <p class="access-message access-error" role="alert"><?= escapeAcquisto($messaggioCaricamento) ?></p>
                 <?php endif; ?>
                 <?php if ($catalogo === [] && !$erroreCaricamento): ?>
                     <p class="access-message" role="status">Non ci sono abbonamenti disponibili nel catalogo.</p>
