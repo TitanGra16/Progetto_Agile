@@ -64,6 +64,25 @@
     background: var(--surface);
 }
 
+.member-subscription {
+    margin-top: 20px;
+    padding: clamp(22px, 4vw, 32px);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--surface);
+}
+
+.member-subscription h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 3vw, 1.5rem);
+}
+
+.member-subscription p {
+    margin: 10px 0 0;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
 .member-certificate-heading {
     display: flex;
     flex-wrap: wrap;
