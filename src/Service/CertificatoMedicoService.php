@@ -13,14 +13,15 @@ class CertificatoMedicoService
     public function __construct(
         private CertificatoMedicoRepository $repository,
         private ArchivioPdfCertificati $archivio
-    ) {
-    }
+    ) {}
 
     /** Restituisce il messaggio di errore o null se la scadenza è valida. */
     public static function validaScadenza(string $scadenza, ?DateTimeImmutable $oggi = null): ?string
     {
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $scadenza, $parti)
-            || !checkdate((int) $parti[2], (int) $parti[3], (int) $parti[1])) {
+        if (
+            !preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/', $scadenza, $parti)
+            || !checkdate((int) $parti[2], (int) $parti[3], (int) $parti[1])
+        ) {
             return 'Inserisci una data di scadenza valida.';
         }
 
@@ -97,6 +98,89 @@ class CertificatoMedicoService
         if ($precedente !== null && $precedente !== $nomeFile) {
             $this->archivio->elimina($precedente);
         }
+
+        return null;
+    }
+
+    /**
+     * UE-52: approva un PDF caricato dall'iscritto.
+     * Restituisce null in caso di successo.
+     */
+    public function approvaCaricato(int $certificatoId, string $scadenza): ?string
+    {
+        if ($certificatoId <= 0) {
+            return 'Identificativo certificato non valido.';
+        }
+
+        // validazione di UE-05.
+        $errore = self::validaScadenza($scadenza);
+
+        if ($errore !== null) {
+            return $errore;
+        }
+
+        try {
+            $nomeFile = $this->repository->trovaNomeFileInAttesa($certificatoId);
+
+            if ($nomeFile === null) {
+                return 'Il certificato non è più in attesa.';
+            }
+
+            // Non approviamo documenti il cui PDF è mancante.
+            if ($this->archivio->percorso($nomeFile) === null) {
+                return 'Il PDF del certificato non è disponibile.';
+            }
+
+            $esito = $this->repository->approvaInAttesa(
+                $certificatoId,
+                $scadenza
+            );
+        } catch (\Throwable $errore) {
+            error_log('UE-52: ' . $errore->getMessage());
+
+            return 'Impossibile approvare il certificato. '
+                . 'Riprova più tardi.';
+        }
+
+        if ($esito === null) {
+            return 'Il certificato non è più in attesa.';
+        }
+
+        // Elimina il vecchio PDF soltanto dopo il commit.
+        if (
+            $esito['precedente'] !== null &&
+            $esito['precedente'] !== $esito['nuovo']
+        ) {
+            $this->archivio->elimina($esito['precedente']);
+        }
+        return null;
+    }
+
+    /**
+     * UE-52: rifiuta un certificato caricato.
+     * Restituisce null in caso di successo.
+     */
+    public function rifiutaCaricato(int $certificatoId): ?string
+    {
+        if ($certificatoId <= 0) {
+            return 'Identificativo certificato non valido.';
+        }
+
+        try {
+            $nomeFile = $this->repository
+                ->rifiutaInAttesa($certificatoId);
+        } catch (\Throwable $errore) {
+            error_log('UE-52: ' . $errore->getMessage());
+
+            return 'Impossibile rifiutare il certificato.';
+        }
+
+        if ($nomeFile === null) {
+            return 'Il certificato non è più in attesa.';
+        }
+
+        // Elimina il PDF dopo aver aggiornato il database.
+        $this->archivio->elimina($nomeFile);
 
         return null;
     }

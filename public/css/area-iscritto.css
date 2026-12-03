@@ -155,3 +155,42 @@
     color: var(--muted);
     line-height: 1.5;
 }
+
+.certificate-pending-navigation {
+    margin: 24px 0;
+}
+
+.certificate-review-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+    align-items: stretch;
+}
+
+.certificate-review-actions form {
+    margin: 0;
+    width: 100%;
+}
+
+.certificate-review-actions .access-action,
+.certificate-review-actions .certificate-reject-action {
+    width: 100%;
+    height: 48px;
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 600px) {
+    .certificate-review-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+.page-shell > .access-message {
+    margin-bottom: 24px;
+}

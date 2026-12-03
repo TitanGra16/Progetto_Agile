@@ -27,8 +27,10 @@ if ($metodo !== 'GET' && $metodo !== 'POST') {
 
 $tokenCsrf = TokenCsrf::genera($_SESSION, 'csrf_certificati_medici');
 
-if ($metodo === 'POST'
-    && !TokenCsrf::valida($_SESSION, 'csrf_certificati_medici', $_POST['token_csrf'] ?? null)) {
+if (
+    $metodo === 'POST'
+    && !TokenCsrf::valida($_SESSION, 'csrf_certificati_medici', $_POST['token_csrf'] ?? null)
+) {
     http_response_code(403);
     exit('Richiesta non valida. Ricarica la pagina e riprova.');
 }
@@ -73,9 +75,11 @@ if ($salvataggioRiuscito) {
 
 $scadenzaInviata = $_POST['scadenza'] ?? '';
 $scadenzaModulo = is_string($scadenzaInviata) ? $scadenzaInviata : '';
+
 ?>
 <!DOCTYPE html>
 <html lang="it">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,6 +88,7 @@ $scadenzaModulo = is_string($scadenzaInviata) ? $scadenzaInviata : '';
     <link rel="stylesheet" href="css/area-iscritto.css">
     <link rel="stylesheet" href="css/accesso.css">
 </head>
+
 <body class="member-page">
     <header class="topbar">
         <a class="wordmark" href="index.php" aria-label="FitSlot, pagina iniziale">FIT<span>SLOT</span></a>
@@ -107,8 +112,8 @@ $scadenzaModulo = is_string($scadenzaInviata) ? $scadenzaInviata : '';
                 <div class="access-field">
                     <label for="termine">Nome, cognome o codice iscritto</label>
                     <input id="termine" name="termine" type="search" maxlength="100" placeholder="Es. Rossi o 42"
-                           value="<?= htmlspecialchars($ricerca['termine'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
-                           required>
+                        value="<?= htmlspecialchars($ricerca['termine'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                        required>
                 </div>
                 <button class="button primary access-action" type="submit">Cerca</button>
             </form>
@@ -122,6 +127,14 @@ $scadenzaModulo = is_string($scadenzaInviata) ? $scadenzaInviata : '';
                 <p class="access-message access-error" role="alert"><?= htmlspecialchars($erroreCertificato, ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
         </section>
+
+        <div class="certificate-pending-navigation">
+            <a class="button secondary member-action"
+               href="certificati-in-attesa.php">
+                Visualizza certificati in attesa
+                <span aria-hidden="true">&rarr;</span>
+            </a>
+        </div>
 
         <?php if (($ricerca['risultati'] ?? []) !== []): ?>
             <section class="search-results" aria-labelledby="risultati-ricerca">
@@ -213,13 +226,13 @@ $scadenzaModulo = is_string($scadenzaInviata) ? $scadenzaInviata : '';
                         <div class="access-field">
                             <label for="scadenza">Data di scadenza</label>
                             <input id="scadenza" name="scadenza" type="date" min="<?= date('Y-m-d') ?>"
-                                   value="<?= htmlspecialchars($scadenzaModulo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" required>
+                                value="<?= htmlspecialchars($scadenzaModulo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" required>
                         </div>
 
                         <div class="access-field">
                             <label for="certificato-pdf">Copia PDF</label>
                             <input id="certificato-pdf" name="certificato_pdf" type="file" accept=".pdf,application/pdf"
-                                   aria-describedby="aiuto-certificato" required>
+                                aria-describedby="aiuto-certificato" required>
                             <p class="access-hint" id="aiuto-certificato">Dimensione massima 5 MB.</p>
                         </div>
 
@@ -235,4 +248,5 @@ $scadenzaModulo = is_string($scadenzaInviata) ? $scadenzaInviata : '';
         <?php endif; ?>
     </main>
 </body>
+
 </html>
