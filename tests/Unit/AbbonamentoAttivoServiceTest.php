@@ -52,4 +52,29 @@ final class AbbonamentoAttivoServiceTest extends TestCase
             )
         );
     }
+
+    public function testMantieneIDatiNecessariAllaVisualizzazione(): void
+    {
+        $repository = $this->createMock(AbbonamentoRepository::class);
+        $abbonamento = [
+            'id' => 8,
+            'utente_id' => 12,
+            'nome_acquistato' => 'Mensile completo',
+            'categoria_acquistata' => 'TEMPO',
+            'servizi_inclusi' => ['SALA_PESI', 'PISCINA', 'CORSI'],
+            'data_scadenza' => '2027-01-03',
+            'ingressi_residui' => null,
+        ];
+        $repository->method('trovaAttivo')->willReturn($abbonamento);
+
+        $risultato = (new AbbonamentoAttivoService($repository))->trovaPerUtente(
+            12,
+            new DateTimeImmutable('2026-12-03')
+        );
+
+        self::assertSame('Mensile completo', $risultato['nome_acquistato']);
+        self::assertSame(['SALA_PESI', 'PISCINA', 'CORSI'], $risultato['servizi_inclusi']);
+        self::assertSame('2027-01-03', $risultato['data_scadenza']);
+        self::assertNull($risultato['ingressi_residui']);
+    }
 }
