@@ -1,0 +1,31 @@
+:root {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --text: #000;
+    --muted: #333;
+    --accent: #000;
+    --border: #ccc;
+}
+
+.topbar nav,
+.stampa-ricevuta {
+    display: none;
+}
+
+.member-page .topbar,
+.member-page .page-shell {
+    padding: 0;
+}
+
+.dashboard-heading h1 {
+    font-size: 24pt;
+}
+
+.panel {
+    break-inside: avoid;
+}
+
+.record-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}

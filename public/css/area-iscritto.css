@@ -115,6 +115,10 @@
     border-color: var(--accent);
 }
 
+.member-receipts {
+    margin-top: 20px;
+}
+
 @media (max-width: 650px) {
     .member-page .topbar {
         flex-direction: row;
