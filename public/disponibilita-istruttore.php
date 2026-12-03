@@ -91,6 +91,13 @@ $giorni = DisponibilitaIstruttoreService::GIORNI;
             <p class="access-message <?= $risultato['esito'] === 'ok' ? 'form-success' : 'access-error' ?>" role="status">
                 <?= htmlspecialchars($risultato['messaggio'], ENT_QUOTES, 'UTF-8') ?>
             </p>
+            <?php if ($risultato['errori'] !== []): ?>
+                <ul class="access-error" role="alert">
+                    <?php foreach ($risultato['errori'] as $errore): ?>
+                        <li><?= htmlspecialchars($errore, ENT_QUOTES, 'UTF-8') ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
         <?php endif; ?>
 
         <section class="panel content-panel" aria-labelledby="elenco-disponibilita">

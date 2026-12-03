@@ -34,18 +34,22 @@ class DisponibilitaIstruttoreService
 
     public function crea(int $accountId, array $input): array
     {
-        $disponibilita = $this->repository->trovaPerAccount($accountId);
-        $verifica = $this->valida($accountId, $input, $disponibilita);
-        if ($verifica['errori'] !== []) {
-            return $this->errore($verifica['errori']);
-        }
+        try {
+            $disponibilita = $this->repository->trovaPerAccount($accountId);
+            $verifica = $this->valida($accountId, $input, $disponibilita);
+            if ($verifica['errori'] !== []) {
+                return $this->errore($verifica['errori']);
+            }
 
-        $id = $this->repository->salva(
-            $accountId,
-            $verifica['dati']['giorno_settimana'],
-            $verifica['dati']['ora_inizio'],
-            $verifica['dati']['ora_fine']
-        );
+            $id = $this->repository->salva(
+                $accountId,
+                $verifica['dati']['giorno_settimana'],
+                $verifica['dati']['ora_inizio'],
+                $verifica['dati']['ora_fine']
+            );
+        } catch (\mysqli_sql_exception) {
+            return $this->errore(['database' => 'Non è stato possibile salvare la disponibilità.']);
+        }
 
         return [
             'esito' => 'ok',
@@ -57,24 +61,28 @@ class DisponibilitaIstruttoreService
 
     public function aggiorna(int $id, int $accountId, array $input): array
     {
-        $esistente = $this->repository->trovaPerId($id, $accountId);
-        if ($esistente === null) {
-            return $this->errore(['id' => 'Disponibilità non trovata.']);
-        }
+        try {
+            $esistente = $this->repository->trovaPerId($id, $accountId);
+            if ($esistente === null) {
+                return $this->errore(['id' => 'Disponibilità non trovata.']);
+            }
 
-        $disponibilita = $this->repository->trovaPerAccount($accountId);
-        $verifica = $this->valida($accountId, $input, $disponibilita, $id);
-        if ($verifica['errori'] !== []) {
-            return $this->errore($verifica['errori']);
-        }
+            $disponibilita = $this->repository->trovaPerAccount($accountId);
+            $verifica = $this->valida($accountId, $input, $disponibilita, $id);
+            if ($verifica['errori'] !== []) {
+                return $this->errore($verifica['errori']);
+            }
 
-        $this->repository->aggiorna(
-            $id,
-            $accountId,
-            $verifica['dati']['giorno_settimana'],
-            $verifica['dati']['ora_inizio'],
-            $verifica['dati']['ora_fine']
-        );
+            $this->repository->aggiorna(
+                $id,
+                $accountId,
+                $verifica['dati']['giorno_settimana'],
+                $verifica['dati']['ora_inizio'],
+                $verifica['dati']['ora_fine']
+            );
+        } catch (\mysqli_sql_exception) {
+            return $this->errore(['database' => 'Non è stato possibile aggiornare la disponibilità.']);
+        }
 
         return [
             'esito' => 'ok',
@@ -86,11 +94,15 @@ class DisponibilitaIstruttoreService
 
     public function elimina(int $id, int $accountId): array
     {
-        if ($this->repository->trovaPerId($id, $accountId) === null) {
-            return $this->errore(['id' => 'Disponibilità non trovata.']);
-        }
+        try {
+            if ($this->repository->trovaPerId($id, $accountId) === null) {
+                return $this->errore(['id' => 'Disponibilità non trovata.']);
+            }
 
-        $this->repository->elimina($id, $accountId);
+            $this->repository->elimina($id, $accountId);
+        } catch (\mysqli_sql_exception) {
+            return $this->errore(['database' => 'Non è stato possibile eliminare la disponibilità.']);
+        }
 
         return [
             'esito' => 'ok',
@@ -182,7 +194,7 @@ class DisponibilitaIstruttoreService
     {
         return [
             'esito' => 'errore',
-            'messaggio' => 'Controlla i dati inseriti.',
+            'messaggio' => 'Controlla gli errori segnalati.',
             'errori' => $errori,
             'id' => null,
         ];

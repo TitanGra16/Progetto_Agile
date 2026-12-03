@@ -30,6 +30,22 @@ final class DisponibilitaIstruttoreServiceTest extends TestCase
         self::assertSame(25, $risultato['id']);
     }
 
+    public function testSegnalaUnErroreSeIlSalvataggioFallisce(): void
+    {
+        $repository = $this->createMock(DisponibilitaIstruttoreRepository::class);
+        $repository->method('trovaPerAccount')->willReturn([]);
+        $repository->method('salva')->willThrowException(new mysqli_sql_exception('Errore di test'));
+
+        $risultato = (new DisponibilitaIstruttoreService($repository))->crea(12, [
+            'giorno_settimana' => '1',
+            'ora_inizio' => '15:00',
+            'ora_fine' => '19:00',
+        ]);
+
+        self::assertSame('errore', $risultato['esito']);
+        self::assertSame('Non è stato possibile salvare la disponibilità.', $risultato['errori']['database']);
+    }
+
     public function testRifiutaUnIntervalloConOrarioFinaleNonValido(): void
     {
         $repository = $this->createMock(DisponibilitaIstruttoreRepository::class);
