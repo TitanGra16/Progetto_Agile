@@ -98,7 +98,6 @@ $giorni = [
     <main class="page-shell">
         <header class="dashboard-heading">
             <h1>Corsi</h1>
-            <a class="button primary member-action" href="#nuovo-corso">Aggiungi corso</a>
         </header>
 
         <section class="panel wide-panel content-panel" id="corsi" aria-labelledby="titolo-corsi">
@@ -158,7 +157,7 @@ $giorni = [
                                         <?= (string) $dati['sala_id'] === (string) $sala['id'] ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($sala['nome'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                                     (max <?= (int) $sala['capienza'] ?> persone,
-                                    <?= htmlspecialchars(substr($sala['inizio_occupazione'], 0, 5) . '–' . substr($sala['fine_occupazione'], 0, 5), ENT_QUOTES, 'UTF-8') ?>)
+                                    <?= htmlspecialchars(substr($sala['inizio_occupazione'], 0, 5) . ' - ' . substr($sala['fine_occupazione'], 0, 5), ENT_QUOTES, 'UTF-8') ?>)
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -166,7 +165,8 @@ $giorni = [
 
                     <div class="access-field form-wide">
                         <label for="descrizione">Descrizione</label>
-                        <input id="descrizione" name="descrizione" rows="3" maxlength="65535" required><?= htmlspecialchars((string) $dati['descrizione'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></input>
+                        <input id="descrizione" name="descrizione" maxlength="65535" required
+                               value="<?= htmlspecialchars((string) $dati['descrizione'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     </div>
 
                     <div class="access-field">
