@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Ladythelemons\Fitslot\Repository;
+
+use Ladythelemons\Fitslot\Config\Database;
+use Ladythelemons\Fitslot\Exception\ConflittoOrarioCorsoException;
+use Ladythelemons\Fitslot\Service\ValidatoreCorso;
+use mysqli;
+use Throwable;
+
+class CorsoRepository
+{
+    private mysqli $connessione;
+
+    public function __construct(?mysqli $connessione = null)
+    {
+         if ($connessione === null) {
+            $connessione = Database::connetti();
+        }
+        $this->connessione = $connessione;
+    }
+
+    public function trovaSale(): array
+    {
+        $risultato = $this->connessione->query(
+            'SELECT id, nome, capienza, inizio_occupazione, fine_occupazione
+             FROM sale
+             ORDER BY nome'
+        );
+
+        $sale = [];
+        while ($riga = $risultato->fetch_assoc()) {
+            $sale[] = [
+                'id' => (int) $riga['id'],
+                'nome' => $riga['nome'],
+                'capienza' => (int) $riga['capienza'],
+                'inizio_occupazione' => $riga['inizio_occupazione'],
+                'fine_occupazione' => $riga['fine_occupazione'],
+            ];
+        }
+        $risultato->free();
+
+        return $sale;
+    }
+
+    public function trovaSala(int $id): ?array
+    {
+        $risultato = $this->connessione->execute_query(
+            'SELECT id, nome, capienza, inizio_occupazione, fine_occupazione
+             FROM sale
+             WHERE id = ?',
+            [$id]
+        );
+        $riga = $risultato->fetch_assoc();
+        $risultato->free();
+
+        if ($riga === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $riga['id'],
+            'nome' => $riga['nome'],
+            'capienza' => (int) $riga['capienza'],
+            'inizio_occupazione' => $riga['inizio_occupazione'],
+            'fine_occupazione' => $riga['fine_occupazione'],
+        ];
+    }
+
+    public function esisteCorsoConNome(string $nome): bool
+    {
+        $risultato = $this->connessione->execute_query(
+            'SELECT 1 FROM corsi WHERE nome = ? LIMIT 1',
+            [trim($nome)]
+        );
+        $esiste = $risultato->num_rows > 0;
+        $risultato->free();
+
+        return $esiste;
+    }
+
+    public function salva(array $dati): int
+    {
+        $this->connessione->begin_transaction();
+
+        try {
+            $salaId = (int) $dati['sala_id'];
+            $salaBloccata = $this->connessione->execute_query(
+                'SELECT id FROM sale WHERE id = ? FOR UPDATE',
+                [$salaId]
+            );
+            $salaBloccata->free();
+
+            if ($this->haConflittoOrario($dati)) {
+                throw new ConflittoOrarioCorsoException(
+                    'La sala è già occupata in uno dei giorni e negli orari selezionati.'
+                );
+            }
+
+            $this->connessione->execute_query(
+                'INSERT INTO corsi
+                    (nome, tipo_corso, descrizione, ora_inizio, ora_fine, minimo_partecipanti, max_partecipanti, sala_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [
+                    trim($dati['nome']),
+                    $dati['tipo_corso'],
+                    trim($dati['descrizione']),
+                    trim($dati['ora_inizio']),
+                    trim($dati['ora_fine']),
+                    (int) $dati['minimo_partecipanti'],
+                    (int) $dati['max_partecipanti'],
+                    $salaId,
+                ]
+            );
+            $idCorso = (int) $this->connessione->insert_id;
+
+            $giorniSelezionati = $dati['giorni'];
+            $valoriGiorni = array_map(
+                static fn (string $giorno): int => (int) in_array($giorno, $giorniSelezionati, true),
+                ValidatoreCorso::GIORNI
+            );
+            $this->connessione->execute_query(
+                'INSERT INTO corsi_giorni
+                    (corso_id, lunedi, martedi, mercoledi, giovedi, venerdi, sabato, domenica)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                [$idCorso, ...$valoriGiorni]
+            );
+
+            $this->connessione->commit();
+            return $idCorso;
+        } catch (Throwable $errore) {
+            $this->connessione->rollback();
+            throw $errore;
+        }
+    }
+
+    private function haConflittoOrario(array $dati): bool
+    {
+        $giorniSelezionati = array_values(array_filter(
+            ValidatoreCorso::GIORNI,
+            static fn (string $giorno): bool => in_array($giorno, $dati['giorni'], true)
+        ));
+        if ($giorniSelezionati === []) {
+            throw new \InvalidArgumentException('Selezionare almeno un giorno valido per il corso.');
+        }
+
+        $condizioniGiorno = array_map(
+            static fn (string $giorno): string => 'corsi_giorni.' . $giorno . ' = 1',
+            $giorniSelezionati
+        );
+        $risultato = $this->connessione->execute_query(
+            'SELECT 1
+             FROM corsi
+             JOIN corsi_giorni ON corsi_giorni.corso_id = corsi.id
+             WHERE corsi.sala_id = ?
+               AND corsi.ora_inizio < ?
+               AND corsi.ora_fine > ?
+               AND (' . implode(' OR ', $condizioniGiorno) . ')
+             LIMIT 1',
+            [
+                (int) $dati['sala_id'],
+                trim($dati['ora_fine']),
+                trim($dati['ora_inizio']),
+            ]
+        );
+        $conflitto = $risultato->num_rows > 0;
+        $risultato->free();
+
+        return $conflitto;
+    }
+}
