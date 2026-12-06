@@ -166,6 +166,29 @@ final class AbbonamentoRepositoryTest extends TestCase
         self::assertSame(1, $this->repository->trovaAttivo($this->utenteId, '2026-12-01')['ingressi_residui']);
     }
 
+    public function testNonRestituisceLAbbonamentoAttivoDiUnAltroUtente(): void
+    {
+        $altroUtente = self::$connessione->execute_query(
+            'INSERT INTO utenti (nome, cognome, data_nascita, email, recapito)
+             VALUES (?, ?, ?, ?, ?)',
+            ['Altro', 'Utente', '2000-01-01', 'altro@example.test', '0000000001']
+        );
+        $altroUtenteId = (int) self::$connessione->insert_id;
+
+        $id = $this->repository->crea($this->dati([
+            'utente_id' => $altroUtenteId,
+        ]));
+        $this->pagamenti->crea($id, '85.00', 'CARTA');
+
+        self::assertNull(
+            $this->repository->trovaAttivo($this->utenteId, '2026-12-01')
+        );
+        self::assertSame(
+            $id,
+            $this->repository->trovaAttivo($altroUtenteId, '2026-12-01')['id']
+        );
+    }
+
     public function testErroriMysqlERollbackSonoGestitiDalChiamante(): void
     {
         $dati = $this->dati();
