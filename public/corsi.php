@@ -125,7 +125,7 @@ $giorniSettimana = [
                                     </div>
                                 </dl>
                                 <div class="course-card-actions">
-                                    <a class="button course-edit-button" href="modifica-corso.php?id=<?= (int) $corso->getId() ?>"
+                                    <a class="button course-edit-button" href="aggiunge-corso.php?id=<?= (int) $corso->getId() ?>"
                                        aria-label="Modifica <?= htmlspecialchars($corso->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                                         Modifica
                                     </a>
