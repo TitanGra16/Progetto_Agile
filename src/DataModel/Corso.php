@@ -14,8 +14,9 @@ class Corso {
     private $minimo_partecipanti;
     private $max_partecipanti;
     private $sala_id;
+    private $giorni;
     
-    public function __construct($id, $nome, $tipo_corso, $descrizione, $ora_inizio, $ora_fine, $minimo_partecipanti, $max_partecipanti, $sala_id) {
+    public function __construct($id, $nome, $tipo_corso, $descrizione, $ora_inizio, $ora_fine, $minimo_partecipanti, $max_partecipanti, $sala_id, array $giorni = []) {
         // Validazione dei parametri
         if (!is_int($minimo_partecipanti) || $minimo_partecipanti < 0) {
             throw new InvalidArgumentException("Il numero minimo di partecipanti deve essere un intero non negativo.");
@@ -36,6 +37,7 @@ class Corso {
         $this->minimo_partecipanti = $minimo_partecipanti;
         $this->max_partecipanti = $max_partecipanti;
         $this->sala_id = $sala_id;
+        $this->giorni = $giorni;
     }
 
     public function getId() {
@@ -72,5 +74,9 @@ class Corso {
 
     public function getSalaId() {
         return $this->sala_id;
+    }
+
+    public function getGiorni(): array {
+        return $this->giorni;
     }
 }

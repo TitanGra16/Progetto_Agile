@@ -172,10 +172,30 @@ class CorsoRepository
         return $conflitto;
     }
 
-    public function trovaTutti() {
-        $risultato = $this->connessione->execute_query('SELECT * FROM corsi');
+    public function trovaTutti(): array
+    {
+        $risultato = $this->connessione->execute_query(
+            'SELECT corsi.*,
+                    corsi_giorni.lunedi,
+                    corsi_giorni.martedi,
+                    corsi_giorni.mercoledi,
+                    corsi_giorni.giovedi,
+                    corsi_giorni.venerdi,
+                    corsi_giorni.sabato,
+                    corsi_giorni.domenica
+             FROM corsi
+             LEFT JOIN corsi_giorni ON corsi_giorni.corso_id = corsi.id
+             ORDER BY corsi.nome'
+        );
         $corsi = [];
         while ($row = $risultato->fetch_assoc()) {
+            $giorni = [];
+            foreach (ValidatoreCorso::GIORNI as $giorno) {
+                if ((bool) ($row[$giorno] ?? false)) {
+                    $giorni[] = $giorno;
+                }
+            }
+
             $corsi[] = new Corso(
                 id: (int) $row['id'],
                 nome: $row['nome'],
@@ -185,10 +205,27 @@ class CorsoRepository
                 ora_fine: $row['ora_fine'],
                 minimo_partecipanti: (int) $row['minimo_partecipanti'],
                 max_partecipanti: (int) $row['max_partecipanti'],
-                sala_id: (int) $row['sala_id']
+                sala_id: (int) $row['sala_id'],
+                giorni: $giorni
             );
         }
         $risultato->free();
         return $corsi;
+    }
+
+    public function getSalaByID(int $salaId): ?string
+    {
+        $risultato = $this->connessione->execute_query(
+            'SELECT nome FROM sale WHERE id = ?',
+            [$salaId]
+        );
+        $riga = $risultato->fetch_assoc();
+        $risultato->free();
+
+        if ($riga === null) {
+            return null;
+        }
+
+        return $riga['nome'];
     }
 }
