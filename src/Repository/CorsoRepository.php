@@ -7,6 +7,7 @@ namespace Ladythelemons\Fitslot\Repository;
 use Ladythelemons\Fitslot\Config\Database;
 use Ladythelemons\Fitslot\Exception\ConflittoOrarioCorsoException;
 use Ladythelemons\Fitslot\Service\ValidatoreCorso;
+use Ladythelemons\Fitslot\DataModel\Corso;
 use mysqli;
 use Throwable;
 
@@ -169,5 +170,25 @@ class CorsoRepository
         $risultato->free();
 
         return $conflitto;
+    }
+
+    public function trovaTutti() {
+        $risultato = $this->connessione->execute_query('SELECT * FROM corsi');
+        $corsi = [];
+        while ($row = $risultato->fetch_assoc()) {
+            $corsi[] = new Corso(
+                id: (int) $row['id'],
+                nome: $row['nome'],
+                tipo_corso: $row['tipo_corso'],
+                descrizione: $row['descrizione'],
+                ora_inizio: $row['ora_inizio'],
+                ora_fine: $row['ora_fine'],
+                minimo_partecipanti: (int) $row['minimo_partecipanti'],
+                max_partecipanti: (int) $row['max_partecipanti'],
+                sala_id: (int) $row['sala_id']
+            );
+        }
+        $risultato->free();
+        return $corsi;
     }
 }
