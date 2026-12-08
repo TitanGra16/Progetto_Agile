@@ -8,8 +8,6 @@ use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 use Ladythelemons\Fitslot\Service\TokenCsrf;
 
-header('Cache-Control: no-store');
-
 require_once dirname(__DIR__) . '/bootstrap.php';
 session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax']);
 
@@ -88,7 +86,7 @@ $giorni = [
     <header class="topbar">
         <a class="wordmark" href="index.php" aria-label="FitSlot, pagina iniziale">FIT<span>SLOT</span></a>
         <nav aria-label="Navigazione principale">
-            <a href="vista-gestore.php">Area gestore</a>
+            <a href="vista-gestore.php">Area Gestore</a>
             <form class="logout-form" action="logout.php" method="post">
                 <button type="submit">Esci</button>
             </form>
@@ -98,6 +96,7 @@ $giorni = [
     <main class="page-shell">
         <header class="dashboard-heading">
             <h1>Corsi</h1>
+            <a class ="button primary member-action" href="corsi.php">Visualizza corsi</a>
         </header>
 
         <section class="panel wide-panel content-panel" id="corsi" aria-labelledby="titolo-corsi">
