@@ -37,10 +37,50 @@ class AggiuntaCorsoController
             'esito' => 'iniziale',
             'messaggio' => '',
             'codice_corso' => null,
+            'id_corso' => null,
             'dati' => $datiVuoti,
         ];
 
+        $idCorso = null;
+        if (array_key_exists('id', $richiesta)) {
+            $idRichiesto = $richiesta['id'];
+            if (
+                !(is_string($idRichiesto) || is_int($idRichiesto))
+                || ($idValidato = filter_var(
+                    $idRichiesto,
+                    FILTER_VALIDATE_INT,
+                    ['options' => ['min_range' => 1]]
+                )) === false
+            ) {
+                $pagina['esito'] = 'id_non_valido';
+                $pagina['messaggio'] = 'L’identificativo del corso non è valido.';
+                return $pagina;
+            }
+            $idCorso = (int) $idValidato;
+            $pagina['id_corso'] = $idCorso;
+        }
+
         if ($metodo !== 'POST') {
+            if ($idCorso !== null) {
+                $corso = $this->servizio()->trovaPerId($idCorso);
+                if ($corso === null) {
+                    $pagina['esito'] = 'non_trovato';
+                    $pagina['messaggio'] = 'Il corso richiesto non è stato trovato.';
+                    return $pagina;
+                }
+
+                $pagina['dati'] = [
+                    'nome' => $corso->getNome(),
+                    'tipo_corso' => $corso->getTipoCorso(),
+                    'descrizione' => $corso->getDescrizione(),
+                    'ora_inizio' => $corso->getOraInizio(),
+                    'ora_fine' => $corso->getOraFine(),
+                    'minimo_partecipanti' => (string) $corso->getMinimoPartecipanti(),
+                    'max_partecipanti' => (string) $corso->getMaxPartecipanti(),
+                    'sala_id' => (string) $corso->getSalaId(),
+                    'giorni' => $corso->getGiorni(),
+                ];
+            }
             return $pagina;
         }
 
@@ -62,11 +102,12 @@ class AggiuntaCorsoController
         }
 
         try {
-            $this->servizio ??= new AggiuntaCorsoService(new CorsoRepository());
-            $risultato = $this->servizio->aggiunge($pagina['dati']);
+            $risultato = $idCorso === null
+                ? $this->servizio()->aggiunge($pagina['dati'])
+                : $this->servizio()->aggiorna($idCorso, $pagina['dati']);
         } catch (Throwable $errore) {
             $pagina['esito'] = 'errore';
-            $pagina['messaggio'] = 'Non è stato possibile aggiungere il corso. Riprova più tardi o avvisa il responsabile.';
+            $pagina['messaggio'] = 'Non è stato possibile salvare il corso. Riprova più tardi o avvisa il responsabile.';
             return $pagina;
         }
 
@@ -74,11 +115,16 @@ class AggiuntaCorsoController
         $pagina['messaggio'] = $risultato['messaggio'];
         $pagina['codice_corso'] = $risultato['codice_corso'] ?? null;
 
-        if ($risultato['esito'] === 'successo') {
+        if ($risultato['esito'] === 'successo' && $idCorso === null) {
             $pagina['dati'] = $datiVuoti;
         }
 
         return $pagina;
+    }
+
+    private function servizio(): AggiuntaCorsoService
+    {
+        return $this->servizio ??= new AggiuntaCorsoService(new CorsoRepository());
     }
 
     private function richiestaNonValida(array $pagina): array
