@@ -120,6 +120,104 @@ final class PagamentoRepositoryIncassiTest extends TestCase
         self::assertSame('0.00', $totaleSenzaPagamenti);
     }
 
+    public function testRaggruppaIncassiPerTipoUsandoImportiPagatiECentesimi(): void
+    {
+        $utenteId = $this->creaUtente();
+        $tipoA = $this->creaTipo('Piano A', '999.99');
+        $tipoB = $this->creaTipo('Piano B', '888.88');
+        $abbonamentoA = $this->creaAbbonamento($utenteId, $tipoA, 'Piano storico A', '125.50', 'd');
+        $abbonamentoB = $this->creaAbbonamento($utenteId, $tipoB, 'Piano storico B', '95.25', 'e');
+
+        $this->creaPagamentoConRicevuta($abbonamentoA, '100.25', '2026-12-10 12:00:00');
+        $this->creaPagamentoConRicevuta($abbonamentoB, '80.50', '2026-12-10 12:00:00');
+
+        $righe = $this->pagamenti->elencaIncassiRaggruppatiPerTipo(
+            '2026-12-01 00:00:00',
+            '2027-01-01 00:00:00'
+        );
+
+        self::assertSame([
+            ['tipo_abbonamento_id' => $tipoA, 'nome' => 'Piano storico A', 'totale' => '100.25'],
+            ['tipo_abbonamento_id' => $tipoB, 'nome' => 'Piano storico B', 'totale' => '80.50'],
+        ], $righe);
+    }
+
+    public function testRaggruppaPerIdAncheConNomiAcquistatiDiversi(): void
+    {
+        $utenteId = $this->creaUtente();
+        $tipoId = $this->creaTipo('Piano corrente', '100.00');
+        $abbonamentoA = $this->creaAbbonamento($utenteId, $tipoId, 'Piano storico A', '50.00', 'i');
+        $abbonamentoB = $this->creaAbbonamento($utenteId, $tipoId, 'Piano storico B', '25.00', 'j');
+
+        $this->creaPagamentoConRicevuta($abbonamentoA, '50.00', '2026-12-10 12:00:00');
+        $this->creaPagamentoConRicevuta($abbonamentoB, '25.00', '2026-12-10 12:00:00');
+
+        $righe = $this->pagamenti->elencaIncassiRaggruppatiPerTipo(
+            '2026-12-01 00:00:00',
+            '2027-01-01 00:00:00'
+        );
+
+        self::assertCount(1, $righe);
+        self::assertSame($tipoId, $righe[0]['tipo_abbonamento_id']);
+        self::assertSame('75.00', $righe[0]['totale']);
+    }
+
+    public function testFiltraERestituisceSoloIlTipoRichiesto(): void
+    {
+        $utenteId = $this->creaUtente();
+        $tipoA = $this->creaTipo('Piano A', '100.00');
+        $tipoB = $this->creaTipo('Piano B', '80.00');
+        $abbonamentoA = $this->creaAbbonamento($utenteId, $tipoA, 'Piano storico A', '100.00', 'f');
+        $abbonamentoB = $this->creaAbbonamento($utenteId, $tipoB, 'Piano storico B', '80.00', 'g');
+
+        $this->creaPagamentoConRicevuta($abbonamentoA, '100.00', '2026-12-10 12:00:00');
+        $this->creaPagamentoConRicevuta($abbonamentoB, '80.00', '2026-12-10 12:00:00');
+
+        $righe = $this->pagamenti->elencaIncassiRaggruppatiPerTipo(
+            '2026-12-01 00:00:00',
+            '2027-01-01 00:00:00',
+            $tipoA
+        );
+
+        self::assertSame([
+            ['tipo_abbonamento_id' => $tipoA, 'nome' => 'Piano storico A', 'totale' => '100.00'],
+        ], $righe);
+        self::assertSame(
+            '100.00',
+            $this->pagamenti->sommaIncassiConRicevuta(
+                '2026-12-01 00:00:00',
+                '2027-01-01 00:00:00',
+                $tipoA
+            )
+        );
+    }
+
+    public function testGestisceNomeAcquistatoAssenteECambioPrezzoCatalogo(): void
+    {
+        $utenteId = $this->creaUtente();
+        $tipoId = $this->creaTipo('Piano storico', '50.00');
+        $abbonamentoId = $this->creaAbbonamento($utenteId, $tipoId, '', '50.00', 'h');
+        $this->creaPagamentoConRicevuta($abbonamentoId, '50.00', '2026-12-10 12:00:00');
+
+        self::$connessione->execute_query(
+            "UPDATE abbonamenti SET nome_acquistato = NULL, stato = 'REGISTRATO' WHERE id = ?",
+            [$abbonamentoId]
+        );
+        self::$connessione->execute_query(
+            'UPDATE tipi_abbonamento SET prezzo = ? WHERE id = ?',
+            ['999.00', $tipoId]
+        );
+
+        $righe = $this->pagamenti->elencaIncassiRaggruppatiPerTipo(
+            '2026-12-01 00:00:00',
+            '2027-01-01 00:00:00'
+        );
+
+        self::assertSame([
+            ['tipo_abbonamento_id' => $tipoId, 'nome' => 'Piano storico', 'totale' => '50.00'],
+        ], $righe);
+    }
+
     private function creaUtente(): int
     {
         self::$connessione->execute_query(

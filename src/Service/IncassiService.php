@@ -15,7 +15,11 @@ class IncassiService
     {
     }
 
-    public function calcolaIncassi(string $dataInizio, string $dataFine): array
+    public function calcolaIncassi(
+        string $dataInizio,
+        string $dataFine,
+        ?int $tipoAbbonamentoId = null
+    ): array
     {
         $inizio = self::parseData($dataInizio);
         $fine = self::parseData($dataFine);
@@ -36,9 +40,15 @@ class IncassiService
 
         try {
             $fineEsclusiva = $fine->modify('+1 day');
-            $totale = $this->pagamenti->sommaIncassiConRicevuta(
-                $inizio->format('Y-m-d 00:00:00'),
-                $fineEsclusiva->format('Y-m-d 00:00:00')
+            $inizioDatabase = $inizio->format('Y-m-d 00:00:00');
+            $fineDatabase = $fineEsclusiva->format('Y-m-d 00:00:00');
+            $totale = $tipoAbbonamentoId === null
+                ? $this->pagamenti->sommaIncassiConRicevuta($inizioDatabase, $fineDatabase)
+                : $this->pagamenti->sommaIncassiConRicevuta($inizioDatabase, $fineDatabase, $tipoAbbonamentoId);
+            $dettaglio = $this->pagamenti->elencaIncassiRaggruppatiPerTipo(
+                $inizioDatabase,
+                $fineDatabase,
+                $tipoAbbonamentoId
             );
 
             return [
@@ -48,6 +58,8 @@ class IncassiService
                 'data_inizio' => $inizio->format('Y-m-d'),
                 'data_fine' => $fine->format('Y-m-d'),
                 'totale' => $totale,
+                'dettaglio' => $dettaglio,
+                'tipo_abbonamento_id' => $tipoAbbonamentoId,
             ];
         } catch (RuntimeException) {
             return $this->errore([
@@ -85,6 +97,8 @@ class IncassiService
             'data_inizio' => null,
             'data_fine' => null,
             'totale' => null,
+            'dettaglio' => [],
+            'tipo_abbonamento_id' => null,
         ];
     }
 }

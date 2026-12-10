@@ -15,6 +15,13 @@ final class IncassiServiceTest extends TestCase
             ->method('sommaIncassiConRicevuta')
             ->with('2026-12-01 00:00:00', '2027-01-01 00:00:00')
             ->willReturn('180.00');
+        $pagamenti->expects(self::once())
+            ->method('elencaIncassiRaggruppatiPerTipo')
+            ->with('2026-12-01 00:00:00', '2027-01-01 00:00:00', null)
+            ->willReturn([
+                ['tipo_abbonamento_id' => 3, 'nome' => 'Piano A', 'totale' => '100.00'],
+                ['tipo_abbonamento_id' => 4, 'nome' => 'Piano B', 'totale' => '80.00'],
+            ]);
 
         $risultato = (new IncassiService($pagamenti))->calcolaIncassi('2026-12-01', '2026-12-31');
 
@@ -22,7 +29,29 @@ final class IncassiServiceTest extends TestCase
         self::assertSame('2026-12-01', $risultato['data_inizio']);
         self::assertSame('2026-12-31', $risultato['data_fine']);
         self::assertSame('180.00', $risultato['totale']);
+        self::assertCount(2, $risultato['dettaglio']);
         self::assertSame([], $risultato['errori']);
+    }
+
+    public function testFiltraGliIncassiPerIdentificativoTipo(): void
+    {
+        $pagamenti = $this->createMock(PagamentoRepository::class);
+        $pagamenti->expects(self::once())
+            ->method('sommaIncassiConRicevuta')
+            ->with('2026-12-01 00:00:00', '2027-01-01 00:00:00', 3)
+            ->willReturn('100.00');
+        $pagamenti->expects(self::once())
+            ->method('elencaIncassiRaggruppatiPerTipo')
+            ->with('2026-12-01 00:00:00', '2027-01-01 00:00:00', 3)
+            ->willReturn([
+                ['tipo_abbonamento_id' => 3, 'nome' => 'Piano A', 'totale' => '100.00'],
+            ]);
+
+        $risultato = (new IncassiService($pagamenti))->calcolaIncassi('2026-12-01', '2026-12-31', 3);
+
+        self::assertSame('100.00', $risultato['totale']);
+        self::assertSame([['tipo_abbonamento_id' => 3, 'nome' => 'Piano A', 'totale' => '100.00']], $risultato['dettaglio']);
+        self::assertSame(3, $risultato['tipo_abbonamento_id']);
     }
 
     public function testRifiutaDateMancantiSenzaInterrogareIlRepository(): void
