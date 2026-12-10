@@ -101,4 +101,27 @@ class PagamentoRepository
             throw new RuntimeException('Impossibile recuperare lo storico dei pagamenti.', $errore->getCode(), $errore);
         }
     }
+
+    /**
+     * Somma gli importi dei pagamenti con ricevuta nell'intervallo [inizio, fine esclusiva).
+     *
+     * @return string Totale decimale senza conversioni in float.
+     * @throws RuntimeException Se la lettura dal database fallisce.
+     */
+    public function sommaIncassiConRicevuta(string $dataInizio, string $dataFineEsclusiva): string
+    {
+        try {
+            $riga = $this->connessione->execute_query(
+                'SELECT COALESCE(SUM(p.importo), 0.00) AS totale
+                 FROM pagamenti p
+                 INNER JOIN ricevute r ON r.pagamento_id = p.id
+                 WHERE p.data_pagamento >= ? AND p.data_pagamento < ?',
+                [$dataInizio, $dataFineEsclusiva]
+            )->fetch_assoc();
+
+            return $riga['totale'];
+        } catch (mysqli_sql_exception $errore) {
+            throw new RuntimeException('Impossibile calcolare gli incassi.', $errore->getCode(), $errore);
+        }
+    }
 }
