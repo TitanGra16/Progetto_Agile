@@ -194,7 +194,7 @@ class UtenteRepository
     /** Con $blocca = true serve una transazione gia aperta sulla stessa connessione. */
     public function trovaPerId(int $id, bool $blocca = false): ?array
     {
-        $sql = 'SELECT nome, cognome, email FROM utenti WHERE id = ? LIMIT 1';
+        $sql = 'SELECT nome, cognome, email, recapito FROM utenti WHERE id = ? LIMIT 1';
         if ($blocca) {
             $sql .= ' FOR UPDATE';
         }
@@ -224,6 +224,17 @@ class UtenteRepository
         );
 
         $query->bind_param('si', $nuovaEmail, $idUtente);
+        $query->execute();
+        $query->close();
+    }
+
+    public function aggiornaRecapito(int $idUtente, string $recapito): void
+    {
+        $query = $this->connessione->prepare(
+            'UPDATE utenti SET recapito = ? WHERE id = ?'
+        );
+
+        $query->bind_param('si', $recapito, $idUtente);
         $query->execute();
         $query->close();
     }
