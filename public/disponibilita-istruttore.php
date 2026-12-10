@@ -69,8 +69,10 @@ $giorni = DisponibilitaIstruttoreService::GIORNI;
     <title>Disponibilità istruttore - FitSlot</title>
     <link rel="stylesheet" href="css/portale.css">
     <link rel="stylesheet" href="css/area-iscritto.css">
+    <link rel="stylesheet" href="css/accesso.css">
+    <link rel="stylesheet" href="css/disponibilita.css?v=<?= filemtime(__DIR__ . '/css/disponibilita.css') ?>">
 </head>
-<body class="member-page">
+<body class="member-page availability-page">
     <header class="topbar">
         <a class="wordmark" href="index.php" aria-label="FitSlot, pagina iniziale">FIT<span>SLOT</span></a>
         <nav aria-label="Navigazione principale">
@@ -82,89 +84,87 @@ $giorni = DisponibilitaIstruttoreService::GIORNI;
     </header>
 
     <main class="page-shell">
-        <header class="dashboard-heading">
-            <h1>La mia disponibilità</h1>
+        <header class="dashboard-heading availability-heading">
+            <h1>La mia <span>disponibilità</span></h1>
             <p>Indica quando sei disponibile per tenere i corsi.</p>
         </header>
 
         <?php if ($risultato !== null): ?>
-            <p class="access-message <?= $risultato['esito'] === 'ok' ? 'form-success' : 'access-error' ?>" role="status">
-                <?= htmlspecialchars($risultato['messaggio'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
-            <?php if ($risultato['errori'] !== []): ?>
-                <ul class="access-error" role="alert">
-                    <?php foreach ($risultato['errori'] as $errore): ?>
-                        <li><?= htmlspecialchars($errore, ENT_QUOTES, 'UTF-8') ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            <?php endif; ?>
+            <div class="access-message availability-feedback <?= $risultato['esito'] === 'ok' ? 'form-success' : 'access-error' ?>"
+                 role="<?= $risultato['esito'] === 'ok' ? 'status' : 'alert' ?>">
+                <p><?= htmlspecialchars($risultato['messaggio'], ENT_QUOTES, 'UTF-8') ?></p>
+                <?php if ($risultato['errori'] !== []): ?>
+                    <ul>
+                        <?php foreach ($risultato['errori'] as $errore): ?>
+                            <li><?= htmlspecialchars($errore, ENT_QUOTES, 'UTF-8') ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
         <?php endif; ?>
 
-        <section class="panel content-panel" aria-labelledby="elenco-disponibilita">
+        <div class="panel-stack availability-panels">
+        <section class="panel wide-panel content-panel" aria-labelledby="elenco-disponibilita">
             <h2 id="elenco-disponibilita">Disponibilità inserite</h2>
             <?php if ($disponibilita === []): ?>
                 <p>Non hai ancora inserito disponibilità.</p>
             <?php else: ?>
-                <div class="table-scroll" role="region" aria-labelledby="elenco-disponibilita" tabindex="0">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Giorno</th>
-                                <th scope="col">Orario</th>
-                                <th scope="col">Azioni</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($disponibilita as $fascia): ?>
-                                <tr>
-                                    <th scope="row"><?= htmlspecialchars($giorni[$fascia['giorno_settimana']], ENT_QUOTES, 'UTF-8') ?></th>
-                                    <td><?= htmlspecialchars(substr($fascia['ora_inizio'], 0, 5) . '–' . substr($fascia['ora_fine'], 0, 5), ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td>
-                                        <details>
-                                            <summary>Modifica</summary>
-                                            <form method="post" action="disponibilita-istruttore.php">
-                                                <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($tokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
-                                                <input type="hidden" name="azione" value="aggiorna">
-                                                <input type="hidden" name="id" value="<?= (int) $fascia['id'] ?>">
-                                                <label>Giorno
-                                                    <select name="giorno_settimana" required>
-                                                        <?php foreach ($giorni as $numero => $nome): ?>
-                                                            <option value="<?= $numero ?>" <?= $fascia['giorno_settimana'] === $numero ? 'selected' : '' ?>>
-                                                                <?= htmlspecialchars($nome, ENT_QUOTES, 'UTF-8') ?>
-                                                            </option>
-                                                        <?php endforeach; ?>
-                                                    </select>
-                                                </label>
-                                                <label>Inizio
-                                                    <input type="time" name="ora_inizio" value="<?= htmlspecialchars(substr($fascia['ora_inizio'], 0, 5), ENT_QUOTES, 'UTF-8') ?>" required>
-                                                </label>
-                                                <label>Fine
-                                                    <input type="time" name="ora_fine" value="<?= htmlspecialchars(substr($fascia['ora_fine'], 0, 5), ENT_QUOTES, 'UTF-8') ?>" required>
-                                                </label>
-                                                <button type="submit">Salva modifica</button>
-                                            </form>
-                                            <form method="post" action="disponibilita-istruttore.php">
-                                                <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($tokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
-                                                <input type="hidden" name="azione" value="elimina">
-                                                <input type="hidden" name="id" value="<?= (int) $fascia['id'] ?>">
-                                                <button type="submit">Elimina</button>
-                                            </form>
-                                        </details>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
+                <ul class="availability-list">
+                    <?php foreach ($disponibilita as $fascia): ?>
+                        <li>
+                            <details class="availability-item">
+                                <summary aria-label="Modifica disponibilità di <?= htmlspecialchars($giorni[$fascia['giorno_settimana']], ENT_QUOTES, 'UTF-8') ?> dalle <?= htmlspecialchars(substr($fascia['ora_inizio'], 0, 5), ENT_QUOTES, 'UTF-8') ?> alle <?= htmlspecialchars(substr($fascia['ora_fine'], 0, 5), ENT_QUOTES, 'UTF-8') ?>">
+                                    <strong><?= htmlspecialchars($giorni[$fascia['giorno_settimana']], ENT_QUOTES, 'UTF-8') ?></strong>
+                                    <span class="availability-time"><?= htmlspecialchars(substr($fascia['ora_inizio'], 0, 5) . ' – ' . substr($fascia['ora_fine'], 0, 5), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="availability-toggle">Modifica</span>
+                                </summary>
+                                <div class="availability-editor">
+                                    <form id="modifica-fascia-<?= (int) $fascia['id'] ?>" class="access-form availability-form availability-edit-form" method="post" action="disponibilita-istruttore.php">
+                                        <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($tokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
+                                        <input type="hidden" name="azione" value="aggiorna">
+                                        <input type="hidden" name="id" value="<?= (int) $fascia['id'] ?>">
+                                        <div class="access-field availability-day">
+                                            <label for="giorno-<?= (int) $fascia['id'] ?>">Giorno</label>
+                                            <select id="giorno-<?= (int) $fascia['id'] ?>" name="giorno_settimana" required>
+                                                <?php foreach ($giorni as $numero => $nome): ?>
+                                                    <option value="<?= $numero ?>" <?= $fascia['giorno_settimana'] === $numero ? 'selected' : '' ?>>
+                                                        <?= htmlspecialchars($nome, ENT_QUOTES, 'UTF-8') ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div class="access-field">
+                                            <label for="inizio-<?= (int) $fascia['id'] ?>">Ora di inizio</label>
+                                            <input id="inizio-<?= (int) $fascia['id'] ?>" type="time" name="ora_inizio" value="<?= htmlspecialchars(substr($fascia['ora_inizio'], 0, 5), ENT_QUOTES, 'UTF-8') ?>" required>
+                                        </div>
+                                        <div class="access-field">
+                                            <label for="fine-<?= (int) $fascia['id'] ?>">Ora di fine</label>
+                                            <input id="fine-<?= (int) $fascia['id'] ?>" type="time" name="ora_fine" value="<?= htmlspecialchars(substr($fascia['ora_fine'], 0, 5), ENT_QUOTES, 'UTF-8') ?>" required>
+                                        </div>
+                                    </form>
+                                    <div class="availability-editor-actions">
+                                        <button class="button primary access-action" type="submit" form="modifica-fascia-<?= (int) $fascia['id'] ?>">Salva modifica</button>
+                                        <form class="availability-delete-form" method="post" action="disponibilita-istruttore.php">
+                                            <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($tokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="azione" value="elimina">
+                                            <input type="hidden" name="id" value="<?= (int) $fascia['id'] ?>">
+                                            <button class="button secondary access-action availability-delete" type="submit">Elimina</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </details>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             <?php endif; ?>
         </section>
 
-        <section class="panel content-panel" aria-labelledby="nuova-disponibilita">
+        <section class="panel wide-panel content-panel" aria-labelledby="nuova-disponibilita">
             <h2 id="nuova-disponibilita">Aggiungi disponibilità</h2>
-            <form class="access-form two-column-form" method="post" action="disponibilita-istruttore.php">
+            <form class="access-form availability-form availability-create-form" method="post" action="disponibilita-istruttore.php">
                 <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($tokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="azione" value="crea">
-                <div class="access-field">
+                <div class="access-field availability-day">
                     <label for="giorno_settimana">Giorno</label>
                     <select id="giorno_settimana" name="giorno_settimana" required>
                         <option value="">Seleziona un giorno</option>
@@ -186,6 +186,7 @@ $giorni = DisponibilitaIstruttoreService::GIORNI;
                 </div>
             </form>
         </section>
+        </div>
     </main>
 </body>
 </html>
