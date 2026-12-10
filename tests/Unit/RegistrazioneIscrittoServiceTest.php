@@ -27,6 +27,22 @@ final class RegistrazioneIscrittoServiceTest extends TestCase
 
         $risultato = (new RegistrazioneIscrittoService($repository))->registra($this->dati());
         self::assertSame('registrato', $risultato['esito']);
+        self::assertSame(73, $risultato['codice_iscritto']);
+    }
+
+    public function testRifiutaCampiObbligatoriMancanti(): void
+    {
+        $repository = $this->createMock(UtenteRepository::class);
+        $repository->expects($this->never())->method('esisteEmail');
+        $repository->expects($this->never())->method('esistePotenzialeDuplicato');
+        $repository->expects($this->never())->method('salva');
+        $dati = $this->dati();
+        unset($dati['email']);
+
+        $risultato = (new RegistrazioneIscrittoService($repository))->registra($dati);
+
+        self::assertSame('dati_non_validi', $risultato['esito']);
+        self::assertNull($risultato['codice_iscritto']);
     }
 
     public function testRifiutaDuplicatoNonConfermato(): void

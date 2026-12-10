@@ -82,6 +82,10 @@ class RegistrazioneAutonomaController
             return $pagina;
         }
 
+        if ($risultato['esito'] === 'possibile_duplicato') {
+            $risultato['messaggio'] = 'I dati potrebbero corrispondere a un profilo esistente. Non è stata completata la registrazione.';
+        }
+
         if ($risultato['esito'] === 'registrato') {
             try {
                 if ($this->servizioAttivazione === null) {

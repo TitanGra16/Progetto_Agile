@@ -101,6 +101,7 @@ class RegistrazioneAutonomaControllerTest extends TestCase
         $risultato = $controller->gestisciRichiesta('POST', $richiesta, $sessione);
 
         $this->assertSame('possibile_duplicato', $risultato['esito']);
+        $this->assertStringNotContainsString('Confermare', $risultato['messaggio']);
         $this->assertNull($risultato['attivazione']);
     }
 }
