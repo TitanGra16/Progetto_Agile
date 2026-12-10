@@ -138,6 +138,42 @@
     margin-top: 20px;
 }
 
+.payment-history {
+    margin-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.search-results .result-card {
+    min-width: 0;
+}
+
+.payment-history summary {
+    padding-block: 18px 4px;
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.payment-history summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.payment-history > p {
+    margin: 16px 0 0;
+    color: var(--muted);
+}
+
+.payment-history .data-table {
+    min-width: 42rem;
+}
+
+.payment-history time,
+.payment-history td:nth-child(3),
+.payment-history td:nth-child(4) {
+    white-space: nowrap;
+}
+
 @media (max-width: 650px) {
     .member-page .topbar {
         flex-direction: row;

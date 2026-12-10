@@ -68,4 +68,37 @@ class PagamentoRepository
         }
     }
 
+    /**
+     * Include anche i pagamenti che non hanno ancora una ricevuta associata.
+     *
+     * @return list<array{id: int, abbonamento_id: int, abbonamento: ?string, importo: string, data_pagamento: string, metodo_pagamento: string, ricevuta_id: ?int}>
+     * @throws RuntimeException Se la lettura dal database fallisce.
+     */
+    public function elencaPerUtente(int $utenteId): array
+    {
+        try {
+            $risultato = $this->connessione->execute_query(
+                'SELECT p.id, p.abbonamento_id, a.nome_acquistato AS abbonamento,
+                        p.importo, p.data_pagamento, p.metodo_pagamento,
+                        r.id AS ricevuta_id
+                 FROM pagamenti p
+                 INNER JOIN abbonamenti a ON a.id = p.abbonamento_id
+                 LEFT JOIN ricevute r ON r.pagamento_id = p.id
+                 WHERE a.utente_id = ?
+                 ORDER BY p.data_pagamento DESC, p.id DESC',
+                [$utenteId]
+            );
+            $pagamenti = [];
+            foreach ($risultato as $riga) {
+                $riga['id'] = (int) $riga['id'];
+                $riga['abbonamento_id'] = (int) $riga['abbonamento_id'];
+                $riga['ricevuta_id'] = $riga['ricevuta_id'] === null ? null : (int) $riga['ricevuta_id'];
+                $pagamenti[] = $riga;
+            }
+
+            return $pagamenti;
+        } catch (mysqli_sql_exception $errore) {
+            throw new RuntimeException('Impossibile recuperare lo storico dei pagamenti.', $errore->getCode(), $errore);
+        }
+    }
 }
