@@ -89,6 +89,8 @@ $giorniSettimana = [
                                 default => 'course-type-normal',
                             };
                             $giorniCorso = $corso->getGiorni();
+                            $orainizio = $corso->getOraInizio();
+                            $orafine = $corso->getOraFine();
                             ?>
                             <li class="course-card">
                                 <span class="course-type <?= $classeTipo ?>"><?= htmlspecialchars(str_replace('_', ' ', $tipoCorso)) ?></span>
@@ -97,7 +99,7 @@ $giorniSettimana = [
                                 <dl class="course-details">
                                     <div>
                                         <dt>Orario</dt>
-                                        <dd><?= htmlspecialchars($corso->getOraInizio()) ?> - <?= htmlspecialchars($corso->getOraFine()) ?></dd>
+                                        <dd><?= htmlspecialchars(substr($orainizio, 0, 5)) ?> - <?= htmlspecialchars(substr($orafine, 0, 5)) ?></dd>
                                     </div>
                                     <div>
                                         <dt>Giorni</dt>
