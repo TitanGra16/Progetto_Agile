@@ -112,7 +112,7 @@ try {
         <section class="member-subscription" aria-labelledby="member-subscription-title">
             <div>
                 <div class="member-certificate-heading">
-                    <h2 id="member-subscription-title">Abbonamento attivo</h2>
+                    <h2 id="member-subscription-title">Abbonamento</h2>
                     <?php if ($abbonamentoAttivo !== null): ?>
                         <span class="member-status active">Attivo</span>
                     <?php endif; ?>
