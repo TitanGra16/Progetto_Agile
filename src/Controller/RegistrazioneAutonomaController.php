@@ -4,18 +4,26 @@ declare(strict_types=1);
 
 namespace Ladythelemons\Fitslot\Controller;
 
+use Ladythelemons\Fitslot\Repository\AccountRepository;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
+use Ladythelemons\Fitslot\Service\GeneratoreTokenAttivazione;
+use Ladythelemons\Fitslot\Service\InvioEmailAttivazione;
 use Ladythelemons\Fitslot\Service\RegistrazioneIscrittoService;
+use Ladythelemons\Fitslot\Service\ServizioAttivazioneAccount;
 use Ladythelemons\Fitslot\Service\TokenCsrf;
 use Throwable;
 
 class RegistrazioneAutonomaController
 {
     private ?RegistrazioneIscrittoService $servizio;
+    private ?ServizioAttivazioneAccount $servizioAttivazione;
 
-    public function __construct(?RegistrazioneIscrittoService $servizio = null)
-    {
+    public function __construct(
+        ?RegistrazioneIscrittoService $servizio = null,
+        ?ServizioAttivazioneAccount $servizioAttivazione = null
+    ) {
         $this->servizio = $servizio;
+        $this->servizioAttivazione = $servizioAttivazione;
     }
 
     public function gestisciRichiesta(string $metodo, array $richiesta, array &$sessione): array
@@ -34,6 +42,7 @@ class RegistrazioneAutonomaController
             'codice_iscritto' => null,
             'dati' => $datiVuoti,
             'token' => $token,
+            'attivazione' => null,
         ];
 
         if ($metodo !== 'POST') {
@@ -67,9 +76,38 @@ class RegistrazioneAutonomaController
                 false
             );
         } catch (Throwable $errore) {
+            error_log($errore->getMessage());
             $pagina['esito'] = 'errore';
             $pagina['messaggio'] = 'Non è stato possibile completare la registrazione. Riprova più tardi.';
             return $pagina;
+        }
+
+        if ($risultato['esito'] === 'registrato') {
+            try {
+                if ($this->servizioAttivazione === null) {
+                    $this->servizioAttivazione = new ServizioAttivazioneAccount(
+                        new AccountRepository(),
+                        new GeneratoreTokenAttivazione(),
+                        24,
+                        new UtenteRepository(),
+                        new InvioEmailAttivazione()
+                    );
+                }
+
+                $attivazione = $this->servizioAttivazione->richiediPerEmail($dati['email']);
+                $pagina['attivazione'] = [
+                    'esito' => $attivazione['esito'],
+                    'messaggio' => $attivazione['esito'] === 'inviata'
+                        ? 'Ti abbiamo inviato un link per attivare l’account e impostare la password.'
+                        : 'Il profilo è stato creato, ma non è stato possibile inviare il link di attivazione. Puoi richiederne uno nuovo.',
+                ];
+            } catch (Throwable $errore) {
+                error_log($errore->getMessage());
+                $pagina['attivazione'] = [
+                    'esito' => 'errore',
+                    'messaggio' => 'Il profilo è stato creato, ma non è stato possibile inviare il link di attivazione. Puoi richiederne uno nuovo.',
+                ];
+            }
         }
 
         return array_replace($pagina, $risultato);
