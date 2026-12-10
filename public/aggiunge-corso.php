@@ -8,8 +8,6 @@ use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 use Ladythelemons\Fitslot\Service\TokenCsrf;
 
-header('Cache-Control: no-store');
-
 require_once dirname(__DIR__) . '/bootstrap.php';
 session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax']);
 
@@ -40,14 +38,20 @@ if ($metodo === 'POST'
 
 $controller = new AggiuntaCorsoController();
 if ($metodo === 'POST') {
-    $_SESSION['risultato_aggiunta_corso'] = $controller->gestisciRichiesta('POST', $_POST);
-    $esito = $_SESSION['risultato_aggiunta_corso']['esito'];
+    $richiesta = $_POST;
+    if (array_key_exists('id', $_GET)) {
+        $richiesta['id'] = $_GET['id'];
+    }
+    $_SESSION['risultato_aggiunta_corso'] = $controller->gestisciRichiesta('POST', $richiesta);
+    $risultato = $_SESSION['risultato_aggiunta_corso'];
+    $esito = $risultato['esito'];
     $destinazione = $esito === 'successo' ? '#corsi' : '#nuovo-corso';
-    header('Location: aggiunge-corso.php' . $destinazione, true, 303);
+    $queryId = $risultato['id_corso'] === null ? '' : '?id=' . (int) $risultato['id_corso'];
+    header('Location: aggiunge-corso.php' . $queryId . $destinazione, true, 303);
     exit;
 }
 
-$pagina = $controller->gestisciRichiesta('GET', []);
+$pagina = $controller->gestisciRichiesta('GET', $_GET);
 if (isset($_SESSION['risultato_aggiunta_corso'])) {
     $pagina = $_SESSION['risultato_aggiunta_corso'];
     unset($_SESSION['risultato_aggiunta_corso']);
@@ -62,8 +66,17 @@ try {
 }
 
 $dati = $pagina['dati'];
+$idCorso = $pagina['id_corso'];
+$modificaCorso = $idCorso !== null;
 $giorniSelezionati = array_filter($dati['giorni'], 'is_string');
-$corsoAggiunto = $pagina['esito'] === 'successo' && $pagina['codice_corso'] !== null;
+$corsoAggiunto = $pagina['esito'] === 'successo' && !$modificaCorso && $pagina['codice_corso'] !== null;
+$corsoModificato = $pagina['esito'] === 'successo' && $modificaCorso;
+$corsoNonDisponibile = in_array($pagina['esito'], ['id_non_valido', 'non_trovato'], true);
+if ($pagina['esito'] === 'id_non_valido') {
+    http_response_code(400);
+} elseif ($pagina['esito'] === 'non_trovato') {
+    http_response_code(404);
+}
 $giorni = [
     'lunedi' => 'Lunedì',
     'martedi' => 'Martedì',
@@ -88,7 +101,7 @@ $giorni = [
     <header class="topbar">
         <a class="wordmark" href="index.php" aria-label="FitSlot, pagina iniziale">FIT<span>SLOT</span></a>
         <nav aria-label="Navigazione principale">
-            <a href="vista-gestore.php">Area gestore</a>
+            <a href="vista-gestore.php">Area Gestore</a>
             <form class="logout-form" action="logout.php" method="post">
                 <button type="submit">Esci</button>
             </form>
@@ -98,37 +111,44 @@ $giorni = [
     <main class="page-shell">
         <header class="dashboard-heading">
             <h1>Corsi</h1>
+            <a class ="button primary member-action" href="corsi.php">Visualizza corsi</a>
         </header>
 
         <section class="panel wide-panel content-panel" id="corsi" aria-labelledby="titolo-corsi">
             <h2 id="titolo-corsi">Programmazione dei corsi</h2>
-            <?php if ($corsoAggiunto): ?>
+            <?php if ($corsoAggiunto || $corsoModificato): ?>
                 <p class="access-message form-success" role="status">
-                    Corso aggiunto con successo. Codice corso <strong><?= (int) $pagina['codice_corso'] ?></strong>
+                    <?= $corsoModificato ? 'Corso aggiornato con successo.' : 'Corso aggiunto con successo. Codice corso ' . (int) $pagina['codice_corso'] ?>
                 </p>
             <?php else: ?>
-                <p>Inserisci i dati e i giorni ricorrenti del nuovo corso.</p>
+                <p><?= $modificaCorso ? 'Modifica i dati e i giorni ricorrenti del corso.' : 'Inserisci i dati e i giorni ricorrenti del nuovo corso.' ?></p>
             <?php endif; ?>
         </section>
 
         <div class="spacer"></div>
 
         <section class="panel content-panel" id="nuovo-corso" aria-labelledby="titolo-nuovo-corso">
-            <h2 id="titolo-nuovo-corso">Aggiungi un corso</h2>
+            <h2 id="titolo-nuovo-corso"><?= $modificaCorso ? 'Modifica corso' : 'Aggiungi un corso' ?></h2>
 
-            <?php if ($pagina['esito'] !== 'iniziale' && !$corsoAggiunto): ?>
+            <?php if ($pagina['esito'] !== 'iniziale' && !$corsoAggiunto && !$corsoModificato): ?>
                 <p class="access-message access-error" role="alert">
                     <?= htmlspecialchars($pagina['messaggio'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                 </p>
             <?php endif; ?>
 
-            <?php if ($erroreSale !== ''): ?>
+            <?php if ($corsoNonDisponibile): ?>
+                <p role="status">Torna all’elenco per selezionare un corso valido oppure crea un nuovo corso.</p>
+                <a class="button secondary" href="corsi.php">Torna ai corsi</a>
+            <?php elseif ($erroreSale !== ''): ?>
                 <p class="access-message access-error" role="alert"><?= htmlspecialchars($erroreSale, ENT_QUOTES, 'UTF-8') ?></p>
             <?php elseif ($sale === []): ?>
-                <p role="status">Aggiungi prima una sala per poter creare un corso.</p>
+                <p role="status">Aggiungi prima una sala per poter salvare un corso.</p>
             <?php else: ?>
-                <form class="access-form two-column-form" method="post" action="aggiunge-corso.php">
+                <form class="access-form two-column-form" method="post" action="aggiunge-corso.php<?= $modificaCorso ? '?id=' . (int) $idCorso : '' ?>">
                     <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($tokenCsrf, ENT_QUOTES, 'UTF-8') ?>">
+                    <?php if ($modificaCorso): ?>
+                        <input type="hidden" name="id" value="<?= (int) $idCorso ?>">
+                    <?php endif; ?>
 
                     <div class="access-field">
                         <label for="nome">Nome corso</label>
@@ -207,7 +227,7 @@ $giorni = [
                     </fieldset>
 
                     <div class="form-actions form-wide">
-                        <button class="button primary access-action" type="submit">Aggiungi corso</button>
+                        <button class="button primary access-action" type="submit"><?= $modificaCorso ? 'Salva modifiche' : 'Aggiungi corso' ?></button>
                     </div>
                 </form>
             <?php endif; ?>

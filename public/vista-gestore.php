@@ -52,7 +52,7 @@ if (!$autorizzazione->haAccessoA(['GESTORE'])) {
                 <p>Consulta capienze e orari oppure aggiungi una sala.</p>
                 <span class="dashboard-card-arrow" aria-hidden="true">&rarr;</span>
             </a>
-            <a class="feature-card dashboard-card" href="aggiunge-corso.php">
+            <a class="feature-card dashboard-card" href="corsi.php">
                 <h2>Corsi</h2>
                 <p>Definisci un corso, la sala, la capienza e i giorni ricorrenti.</p>
                 <span class="dashboard-card-arrow" aria-hidden="true">&rarr;</span>

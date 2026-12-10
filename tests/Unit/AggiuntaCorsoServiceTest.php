@@ -104,6 +104,25 @@ final class AggiuntaCorsoServiceTest extends TestCase
         self::assertSame('nome_duplicato', $risultato['esito']);
     }
 
+    public function testAggiornaCorsoEscludendoIlProprioNomeDaiDuplicati(): void
+    {
+        $repository = $this->createMock(CorsoRepository::class);
+        $repository->expects($this->once())
+            ->method('esisteCorsoConNomeEscluso')
+            ->with('Yoga', 42)
+            ->willReturn(false);
+        $repository->expects($this->once())->method('trovaSala')->with(3)->willReturn($this->sala());
+        $repository->expects($this->once())
+            ->method('aggiorna')
+            ->with(42, $this->corsoValido())
+            ->willReturn(true);
+
+        $risultato = (new AggiuntaCorsoService($repository))->aggiorna(42, $this->corsoValido());
+
+        self::assertSame('successo', $risultato['esito']);
+        self::assertSame(42, $risultato['codice_corso']);
+    }
+
     private function corsoValido(): array
     {
         return [
