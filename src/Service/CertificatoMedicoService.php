@@ -83,15 +83,29 @@ class CertificatoMedicoService
             return 'Iscritto non trovato.';
         }
 
+        if ($this->repository->trovaInAttesaPerUtente($utenteId) !== null) {
+            return 'Questo iscritto ha già un certificato in attesa di verifica. '
+                . 'Approvalo o rifiutalo prima di registrarne un altro.';
+        }
+
         $nomeFile = $this->archivio->salva($pdf);
         if ($nomeFile === null) {
             return 'PDF non salvato. Verifica che il file sia un PDF di massimo 5 MB.';
         }
 
         try {
-            $precedente = $this->repository->salvaOaggiorna($utenteId, $scadenza, $nomeFile);
+            $precedente = $this->repository->salvaOaggiorna(
+                $utenteId,
+                $scadenza,
+                $nomeFile
+            );
+        } catch (\DomainException $errore) {
+            $this->archivio->elimina($nomeFile);
+
+            return $errore->getMessage();
         } catch (mysqli_sql_exception) {
             $this->archivio->elimina($nomeFile);
+
             return 'Non è stato possibile salvare il certificato.';
         }
 

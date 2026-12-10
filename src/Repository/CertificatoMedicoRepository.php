@@ -6,7 +6,6 @@ namespace Ladythelemons\Fitslot\Repository;
 
 use Ladythelemons\Fitslot\Config\Database;
 use mysqli;
-use mysqli_sql_exception;
 
 class CertificatoMedicoRepository
 {
@@ -57,6 +56,14 @@ class CertificatoMedicoRepository
         try {
             // Due rinnovi dello stesso iscritto devono leggere e sostituire i PDF in sequenza.
             $this->connessione->execute_query('SELECT id FROM utenti WHERE id = ? FOR UPDATE', [$utenteId]);
+
+            if ($this->trovaInAttesaPerUtente($utenteId) !== null) {
+                throw new \DomainException(
+                    'Questo iscritto ha già un certificato in attesa di verifica. '
+                    . 'Approvalo o rifiutalo prima di registrarne un altro.'
+                );
+            }
+
             $precedente = $this->trovaPerUtente($utenteId);
 
             $this->connessione->execute_query(
@@ -69,7 +76,7 @@ class CertificatoMedicoRepository
                 [$utenteId, $scadenza, $nomeFile]
             );
             $this->connessione->commit();
-        } catch (mysqli_sql_exception $errore) {
+        } catch (\Throwable $errore) {
             $this->connessione->rollback();
             throw $errore;
         }
