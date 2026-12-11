@@ -36,6 +36,7 @@ $autenticato = $sessione->getIdUtente() !== null;
                     </a>
                     <?php if (!$autenticato): ?>
                         <a class="button secondary" href="richiesta-attivazione.php">Attiva account</a>
+                        <a class="button secondary" href="registrazione-autonoma.php">Registrati</a>
                     <?php endif; ?>
                 </div>
             </div>
