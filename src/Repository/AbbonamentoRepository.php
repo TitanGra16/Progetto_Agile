@@ -128,6 +128,57 @@ class AbbonamentoRepository
         return $riga === null ? null : $this->normalizzaRiga($riga);
     }
 
+    /**
+     * Conta gli acquisti confermati e pagati nell'intervallo [inizio, fine esclusiva).
+     * Le scadenze usano la fine validità; i pacchetti senza scadenza sono esclusi.
+     *
+     * @return array{nuovi:int, rinnovi:int, scadenze:int}
+     */
+    public function riepilogoAndamento(string $inizio, string $fineEsclusiva): array
+    {
+        try {
+            $riga = $this->connessione->execute_query(
+                "SELECT COUNT(*) AS acquisti,
+                        COALESCE(SUM(CASE WHEN EXISTS (
+                            SELECT 1
+                            FROM abbonamenti precedente
+                            INNER JOIN pagamenti pagamento_precedente
+                                ON pagamento_precedente.abbonamento_id = precedente.id
+                            WHERE precedente.utente_id = a.utente_id
+                              AND precedente.stato = 'CONFERMATO'
+                              AND (
+                                  pagamento_precedente.data_pagamento < p.data_pagamento
+                                  OR (pagamento_precedente.data_pagamento = p.data_pagamento
+                                      AND pagamento_precedente.id < p.id)
+                              )
+                        ) THEN 0 ELSE 1 END), 0) AS nuovi,
+                        (
+                            SELECT COUNT(*)
+                            FROM abbonamenti in_scadenza
+                            INNER JOIN pagamenti pagamento_scadenza
+                                ON pagamento_scadenza.abbonamento_id = in_scadenza.id
+                            WHERE in_scadenza.stato = 'CONFERMATO'
+                              AND in_scadenza.data_scadenza >= ?
+                              AND in_scadenza.data_scadenza < ?
+                        ) AS scadenze
+                 FROM abbonamenti a
+                 INNER JOIN pagamenti p ON p.abbonamento_id = a.id
+                 WHERE a.stato = 'CONFERMATO'
+                   AND p.data_pagamento >= ? AND p.data_pagamento < ?",
+                [$inizio, $fineEsclusiva, $inizio, $fineEsclusiva]
+            )->fetch_assoc();
+
+            $nuovi = (int) $riga['nuovi'];
+            return [
+                'nuovi' => $nuovi,
+                'rinnovi' => (int) $riga['acquisti'] - $nuovi,
+                'scadenze' => (int) $riga['scadenze'],
+            ];
+        } catch (mysqli_sql_exception $errore) {
+            throw new RuntimeException('Impossibile calcolare l’andamento degli abbonamenti.', $errore->getCode(), $errore);
+        }
+    }
+
     private function normalizzaRiga(array $riga): array
     {
         foreach (['id', 'utente_id', 'tipo_abbonamento_id', 'durata_mesi', 'ingressi_iniziali', 'ingressi_residui', 'ingressi_riportati'] as $campo) {
