@@ -154,7 +154,7 @@ class PagamentoRepository
     {
         try {
             $sql = 'SELECT a.tipo_abbonamento_id,
-                           MIN(COALESCE(NULLIF(a.nome_acquistato, ""), t.nome)) AS nome,
+                           t.nome AS nome,
                            COALESCE(SUM(p.importo), 0.00) AS totale
                     FROM pagamenti p
                     INNER JOIN ricevute r ON r.pagamento_id = p.id
@@ -168,7 +168,7 @@ class PagamentoRepository
                 $parametri[] = $tipoAbbonamentoId;
             }
 
-            $sql .= ' GROUP BY a.tipo_abbonamento_id
+            $sql .= ' GROUP BY a.tipo_abbonamento_id, t.nome
                       ORDER BY a.tipo_abbonamento_id';
 
             $risultato = $this->connessione->execute_query($sql, $parametri);

@@ -137,8 +137,8 @@ final class PagamentoRepositoryIncassiTest extends TestCase
         );
 
         self::assertSame([
-            ['tipo_abbonamento_id' => $tipoA, 'nome' => 'Piano storico A', 'totale' => '100.25'],
-            ['tipo_abbonamento_id' => $tipoB, 'nome' => 'Piano storico B', 'totale' => '80.50'],
+            ['tipo_abbonamento_id' => $tipoA, 'nome' => 'Piano A', 'totale' => '100.25'],
+            ['tipo_abbonamento_id' => $tipoB, 'nome' => 'Piano B', 'totale' => '80.50'],
         ], $righe);
     }
 
@@ -159,7 +159,57 @@ final class PagamentoRepositoryIncassiTest extends TestCase
 
         self::assertCount(1, $righe);
         self::assertSame($tipoId, $righe[0]['tipo_abbonamento_id']);
+        self::assertSame('Piano corrente', $righe[0]['nome']);
         self::assertSame('75.00', $righe[0]['totale']);
+    }
+
+    public function testRinominaTipoMostraNomeCorrenteSenzaAlterareGruppoEImportiStorici(): void
+    {
+        $utenteId = $this->creaUtente();
+        $tipoId = $this->creaTipo('Nome iniziale', '100.00');
+        $abbonamentoA = $this->creaAbbonamento($utenteId, $tipoId, 'Nome acquistato A', '60.00', 'k');
+        $abbonamentoB = $this->creaAbbonamento($utenteId, $tipoId, 'Nome acquistato B', '40.00', 'l');
+        $abbonamentoC = $this->creaAbbonamento($utenteId, $tipoId, 'Nome acquistato C', '30.00', 'm');
+
+        $this->creaPagamentoConRicevuta($abbonamentoA, '50.25', '2026-12-10 12:00:00');
+        $this->creaPagamentoConRicevuta($abbonamentoB, '25.75', '2026-12-11 12:00:00');
+        $pagamentoSenzaRicevuta = $this->pagamenti->crea($abbonamentoC, '99.00', 'CONTANTI');
+        self::$connessione->execute_query(
+            'UPDATE pagamenti SET data_pagamento = ? WHERE id = ?',
+            ['2026-12-12 12:00:00', $pagamentoSenzaRicevuta]
+        );
+
+        self::$connessione->execute_query(
+            'UPDATE tipi_abbonamento SET nome = ?, prezzo = ? WHERE id = ?',
+            ['Nome corrente', '999.00', $tipoId]
+        );
+
+        $modalitaSqlOriginale = self::$connessione->query('SELECT @@SESSION.sql_mode')->fetch_column();
+        self::$connessione->query("SET SESSION sql_mode = 'ONLY_FULL_GROUP_BY'");
+        try {
+            $righe = $this->pagamenti->elencaIncassiRaggruppatiPerTipo(
+                '2026-12-01 00:00:00',
+                '2027-01-01 00:00:00'
+            );
+        } finally {
+            self::$connessione->execute_query('SET SESSION sql_mode = ?', [$modalitaSqlOriginale]);
+        }
+
+        self::assertSame([
+            ['tipo_abbonamento_id' => $tipoId, 'nome' => 'Nome corrente', 'totale' => '76.00'],
+        ], $righe);
+        self::assertSame(
+            [
+                ['nome_acquistato' => 'Nome acquistato A', 'prezzo_concordato' => '60.00'],
+                ['nome_acquistato' => 'Nome acquistato B', 'prezzo_concordato' => '40.00'],
+                ['nome_acquistato' => 'Nome acquistato C', 'prezzo_concordato' => '30.00'],
+            ],
+            self::$connessione->execute_query(
+                'SELECT nome_acquistato, prezzo_concordato FROM abbonamenti
+                 WHERE tipo_abbonamento_id = ? ORDER BY id',
+                [$tipoId]
+            )->fetch_all(MYSQLI_ASSOC)
+        );
     }
 
     public function testFiltraERestituisceSoloIlTipoRichiesto(): void
@@ -180,7 +230,7 @@ final class PagamentoRepositoryIncassiTest extends TestCase
         );
 
         self::assertSame([
-            ['tipo_abbonamento_id' => $tipoA, 'nome' => 'Piano storico A', 'totale' => '100.00'],
+            ['tipo_abbonamento_id' => $tipoA, 'nome' => 'Piano A', 'totale' => '100.00'],
         ], $righe);
         self::assertSame(
             '100.00',
