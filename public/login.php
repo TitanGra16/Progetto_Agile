@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div class="access-footer">
                     <p>Primo accesso? <a href="richiesta-attivazione.php">Attiva account</a></p>
-                    <p>Per registrarti, rivolgiti alla reception.</p>
+                    <p>Non hai ancora un profilo? <a href="registrazione-autonoma.php">Registrati</a></p>
                 </div>
             </div>
 

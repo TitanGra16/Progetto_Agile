@@ -101,4 +101,89 @@ class PagamentoRepository
             throw new RuntimeException('Impossibile recuperare lo storico dei pagamenti.', $errore->getCode(), $errore);
         }
     }
+
+    /**
+     * Somma gli importi dei pagamenti con ricevuta nell'intervallo [inizio, fine esclusiva).
+     *
+     * @return string Totale decimale senza conversioni in float.
+     * @throws RuntimeException Se la lettura dal database fallisce.
+     */
+    public function sommaIncassiConRicevuta(
+        string $dataInizio,
+        string $dataFineEsclusiva,
+        ?int $tipoAbbonamentoId = null
+    ): string
+    {
+        try {
+            $sql = 'SELECT COALESCE(SUM(p.importo), 0.00) AS totale
+                    FROM pagamenti p
+                    INNER JOIN ricevute r ON r.pagamento_id = p.id';
+            $parametri = [$dataInizio, $dataFineEsclusiva];
+
+            if ($tipoAbbonamentoId === null) {
+                $sql .= ' WHERE p.data_pagamento >= ? AND p.data_pagamento < ?';
+            } else {
+                $sql .= ' INNER JOIN abbonamenti a ON a.id = p.abbonamento_id
+                          WHERE p.data_pagamento >= ? AND p.data_pagamento < ?
+                            AND a.tipo_abbonamento_id = ?';
+                $parametri[] = $tipoAbbonamentoId;
+            }
+
+            $riga = $this->connessione->execute_query(
+                $sql,
+                $parametri
+            )->fetch_assoc();
+
+            return $riga['totale'];
+        } catch (mysqli_sql_exception $errore) {
+            throw new RuntimeException('Impossibile calcolare gli incassi.', $errore->getCode(), $errore);
+        }
+    }
+
+    /**
+     * Raggruppa gli incassi con ricevuta per tipologia stabile.
+     *
+     * @return list<array{tipo_abbonamento_id:int,nome:string,totale:string}>
+     * @throws RuntimeException Se la lettura dal database fallisce.
+     */
+    public function elencaIncassiRaggruppatiPerTipo(
+        string $dataInizio,
+        string $dataFineEsclusiva,
+        ?int $tipoAbbonamentoId = null
+    ): array
+    {
+        try {
+            $sql = 'SELECT a.tipo_abbonamento_id,
+                           t.nome AS nome,
+                           COALESCE(SUM(p.importo), 0.00) AS totale
+                    FROM pagamenti p
+                    INNER JOIN ricevute r ON r.pagamento_id = p.id
+                    INNER JOIN abbonamenti a ON a.id = p.abbonamento_id
+                    INNER JOIN tipi_abbonamento t ON t.id = a.tipo_abbonamento_id
+                    WHERE p.data_pagamento >= ? AND p.data_pagamento < ?';
+            $parametri = [$dataInizio, $dataFineEsclusiva];
+
+            if ($tipoAbbonamentoId !== null) {
+                $sql .= ' AND a.tipo_abbonamento_id = ?';
+                $parametri[] = $tipoAbbonamentoId;
+            }
+
+            $sql .= ' GROUP BY a.tipo_abbonamento_id, t.nome
+                      ORDER BY a.tipo_abbonamento_id';
+
+            $risultato = $this->connessione->execute_query($sql, $parametri);
+            $righe = [];
+            foreach ($risultato as $riga) {
+                $righe[] = [
+                    'tipo_abbonamento_id' => (int) $riga['tipo_abbonamento_id'],
+                    'nome' => (string) $riga['nome'],
+                    'totale' => (string) $riga['totale'],
+                ];
+            }
+
+            return $righe;
+        } catch (mysqli_sql_exception $errore) {
+            throw new RuntimeException('Impossibile raggruppare gli incassi.', $errore->getCode(), $errore);
+        }
+    }
 }

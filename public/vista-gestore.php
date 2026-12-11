@@ -62,6 +62,11 @@ if (!$autorizzazione->haAccessoA(['GESTORE'])) {
                 <p>Crea e modifica piani, prezzi e servizi inclusi.</p>
                 <span class="dashboard-card-arrow" aria-hidden="true">&rarr;</span>
             </a>
+            <a class="feature-card dashboard-card" href="incassi.php">
+                <h2>Report incassi</h2>
+                <p>Consulta gli incassi per periodo e tipo di abbonamento.</p>
+                <span class="dashboard-card-arrow" aria-hidden="true">&rarr;</span>
+            </a>
             <a class="feature-card dashboard-card" href="andamento-abbonamenti.php">
                 <h2>Andamento abbonamenti</h2>
                 <p>Consulta nuovi acquisti, rinnovi e scadenze per periodo.</p>
