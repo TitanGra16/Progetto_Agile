@@ -64,10 +64,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="access-footer">
                         <p><a href="richiesta-attivazione.php">Richiedi un altro link</a></p>
                         <p><a href="login.php">Torna alla pagina di accesso</a></p>
+                        <p>Non hai ancora un profilo? <a href="registrazione-autonoma.php">Registrati</a></p>
                     </div>
                 <?php else: ?>
                     <h1 id="access-title">Attiva il tuo account</h1>
-                    <p class="access-description">Inserisci l’email che hai lasciato in reception per ricevere il link di attivazione.</p>
+                    <p class="access-description">Inserisci l’email usata per la registrazione per ricevere il link di attivazione.</p>
 
                     <?php if ($messaggio !== ''): ?>
                         <p class="access-message access-error" role="alert">
@@ -86,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     <div class="access-footer">
                         <p><a href="login.php">Torna alla pagina di accesso</a></p>
+                        <p>Non hai ancora un profilo? <a href="registrazione-autonoma.php">Registrati</a></p>
                     </div>
                 <?php endif; ?>
             </div>
