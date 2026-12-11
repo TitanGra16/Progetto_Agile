@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use Ladythelemons\Fitslot\Service\ModificaCredenzialiService;
+use Ladythelemons\Fitslot\Service\ModificaRecapitoService;
+use Ladythelemons\Fitslot\Service\AutorizzazioneService;
+use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use Ladythelemons\Fitslot\Service\SessioneService;
 
 require_once dirname(__DIR__) . '/bootstrap.php';
+header('Cache-Control: no-store');
 
 $sessione = new SessioneService();
 $idUtente = $sessione->getIdUtente();
@@ -23,6 +27,18 @@ $csrfToken = $_SESSION['csrf_modifica_credenziali'];
 $risultatoEmail = null;
 $risultatoPassword = null;
 $valoreEmail = '';
+$puoModificareRecapito = (new AutorizzazioneService())->haRuolo('ISCRITTO');
+$risultatoRecapito = $_SESSION['risultato_recapito'] ?? null;
+unset($_SESSION['risultato_recapito']);
+$valoreRecapito = '';
+if ($puoModificareRecapito) {
+    $utente = (new UtenteRepository())->trovaPerId($idUtente);
+    if ($utente === null) {
+        http_response_code(404);
+        exit('Profilo utente non trovato.');
+    }
+    $valoreRecapito = $utente['recapito'];
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tokenRicevuto = $_POST['csrf_token'] ?? '';
@@ -68,6 +84,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $risultatoPassword = ['esito' => 'errore', 'messaggio' => 'Impossibile aggiornare la password. Riprova.'];
             }
         }
+    } elseif ($azione === 'modifica_recapito') {
+        if (!$puoModificareRecapito) {
+            http_response_code(403);
+            exit('La modifica del recapito è riservata agli iscritti.');
+        }
+        $recapito = $_POST['recapito'] ?? null;
+        if (!is_string($recapito)) {
+            $risultatoRecapito = ['esito' => 'errore', 'messaggio' => 'Inserisci un numero di telefono valido.'];
+        } else {
+            $valoreRecapito = $recapito;
+            try {
+                $risultatoRecapito = (new ModificaRecapitoService())->aggiorna($idUtente, $recapito);
+            } catch (Throwable $errore) {
+                error_log('UE-56: ' . $errore->getMessage());
+                $risultatoRecapito = ['esito' => 'errore', 'messaggio' => 'Non è stato possibile aggiornare il recapito. Riprova più tardi.'];
+            }
+        }
+        if ($risultatoRecapito['esito'] === 'successo') {
+            $_SESSION['risultato_recapito'] = $risultatoRecapito;
+            header('Location: modifica-credenziali.php#modifica-telefono', true, 303);
+            exit;
+        }
     }
 }
 
@@ -84,7 +122,7 @@ $passwordAggiornata = ($risultatoPassword['esito'] ?? null) === 'successo';
     <link rel="stylesheet" href="css/area-iscritto.css">
     <link rel="stylesheet" href="css/profilo.css">
     <link rel="stylesheet" href="css/accesso.css">
-    <link rel="stylesheet" href="css/modifica-credenziali.css">
+    <link rel="stylesheet" href="css/modifica-credenziali.css?v=<?= filemtime(__DIR__ . '/css/modifica-credenziali.css') ?>">
     <script src="js/login.js" defer></script>
 </head>
 <body class="member-page">
@@ -177,6 +215,31 @@ $passwordAggiornata = ($risultatoPassword['esito'] ?? null) === 'successo';
                     <button class="button primary access-action" type="submit">Aggiorna password</button>
                 </form>
             </section>
+            <?php if ($puoModificareRecapito): ?>
+                <section class="panel profile-panel credentials-panel" id="modifica-telefono" aria-labelledby="titolo-modifica-telefono">
+                    <h2 id="titolo-modifica-telefono">Modifica telefono</h2>
+                    <?php if ($risultatoRecapito !== null): ?>
+                        <p class="access-message <?= $risultatoRecapito['esito'] === 'successo' ? 'credentials-success' : 'access-error' ?>"
+                           role="<?= $risultatoRecapito['esito'] === 'successo' ? 'status' : 'alert' ?>">
+                            <?= htmlspecialchars($risultatoRecapito['messaggio'], ENT_QUOTES, 'UTF-8') ?>
+                        </p>
+                    <?php endif; ?>
+                    <form class="access-form" method="post" action="modifica-credenziali.php#modifica-telefono">
+                        <input type="hidden" name="azione" value="modifica_recapito">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="access-field">
+                            <label for="recapito-telefono">Numero di telefono</label>
+                            <input id="recapito-telefono" name="recapito" type="tel" autocomplete="tel" maxlength="190"
+                                   minlength="10" pattern="[ \(\)\-]*(?:\+39[ \(\)\-]*)?(?:[0-9][ \(\)\-]*){10}"
+                                   title="Inserisci 10 cifre, con prefisso +39 facoltativo."
+                                   value="<?= htmlspecialchars($valoreRecapito, ENT_QUOTES, 'UTF-8') ?>"
+                                   aria-describedby="recapito-aiuto" required>
+                            <p class="access-hint credentials-phone-hint" id="recapito-aiuto">Inserisci 10 cifre, con prefisso +39 facoltativo. Spazi e trattini non vengono conteggiati.</p>
+                        </div>
+                        <button class="button primary access-action" type="submit">Salva telefono</button>
+                    </form>
+                </section>
+            <?php endif; ?>
         </div>
     </main>
 </body>

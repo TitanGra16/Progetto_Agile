@@ -9,6 +9,7 @@ use Ladythelemons\Fitslot\Service\CertificatoMedicoService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 
 require_once dirname(__DIR__) . '/bootstrap.php';
+header('Cache-Control: no-store');
 
 $sessione = new SessioneService();
 $idUtente = $sessione->getIdUtente();
@@ -27,6 +28,12 @@ if ($utente === null) {
 
 $ruoli = (new AutorizzazioneService())->getRuoliUtente();
 $mostraCertificato = in_array('ISCRITTO', $ruoli, true);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Allow: GET, HEAD');
+    http_response_code(405);
+    exit('Per modificare il telefono, apri la pagina Modifica credenziali.');
+}
+
 $statoCertificato = null;
 $scadenza = null;
 $certificatoInAttesa = null;
@@ -65,7 +72,7 @@ if ($mostraCertificato) {
     <title>Il mio profilo - FitSlot</title>
     <link rel="stylesheet" href="css/portale.css">
     <link rel="stylesheet" href="css/area-iscritto.css">
-    <link rel="stylesheet" href="css/profilo.css">
+    <link rel="stylesheet" href="css/profilo.css?v=<?= filemtime(__DIR__ . '/css/profilo.css') ?>">
 </head>
 <body class="member-page">
     <header class="topbar">
@@ -104,6 +111,10 @@ if ($mostraCertificato) {
                     <div class="profile-detail-wide">
                         <dt>Indirizzo email</dt>
                         <dd><?= htmlspecialchars($utente['email'], ENT_QUOTES, 'UTF-8') ?></dd>
+                    </div>
+                    <div class="profile-detail-wide">
+                        <dt>Telefono</dt>
+                        <dd><?= htmlspecialchars($utente['recapito'], ENT_QUOTES, 'UTF-8') ?></dd>
                     </div>
                     <div class="profile-detail-wide">
                         <dt>Ruoli</dt>
