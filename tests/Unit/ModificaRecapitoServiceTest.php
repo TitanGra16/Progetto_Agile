@@ -9,7 +9,8 @@ use PHPUnit\Framework\TestCase;
 
 final class ModificaRecapitoServiceTest extends TestCase
 {
-    public function testAggiornaIlRecapitoDellUtenteIndicato(): void
+    #[DataProvider('recapitiValidi')]
+    public function testAggiornaIlRecapitoDellUtenteIndicato(string $recapito, string $salvato): void
     {
         $repository = $this->createMock(UtenteRepository::class);
         $repository->expects(self::once())
@@ -18,14 +19,23 @@ final class ModificaRecapitoServiceTest extends TestCase
             ->willReturn(['recapito' => '3331234567']);
         $repository->expects(self::once())
             ->method('aggiornaRecapito')
-            ->with(12, '+39 345 1234567');
+            ->with(12, $salvato);
 
         $risultato = (new ModificaRecapitoService($repository))->aggiorna(
             12,
-            '  +39 345 1234567  '
+            $recapito
         );
 
         self::assertSame('successo', $risultato['esito']);
+    }
+
+    public static function recapitiValidi(): array
+    {
+        return [
+            'senza prefisso' => ['3451234567', '3451234567'],
+            'con prefisso e spazi esterni' => ['  +39 345 1234567  ', '+39 345 1234567'],
+            'con separatori' => ['(345) 123-4567', '(345) 123-4567'],
+        ];
     }
 
     #[DataProvider('recapitiNonValidi')]
@@ -47,6 +57,11 @@ final class ModificaRecapitoServiceTest extends TestCase
             'soltanto spazi' => ['   '],
             'contiene lettere' => ['telefono 3331234567'],
             'troppo lungo' => [str_repeat('3', 191)],
+            'quattro cifre' => ['1234'],
+            'nove cifre' => ['345123456'],
+            'undici cifre' => ['34512345678'],
+            'prefisso con numero corto' => ['+39 1234'],
+            'prefisso diverso' => ['+44 3451234567'],
         ];
     }
 

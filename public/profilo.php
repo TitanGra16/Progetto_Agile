@@ -6,9 +6,7 @@ use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\CertificatoMedicoService;
-use Ladythelemons\Fitslot\Service\ModificaRecapitoService;
 use Ladythelemons\Fitslot\Service\SessioneService;
-use Ladythelemons\Fitslot\Service\TokenCsrf;
 
 require_once dirname(__DIR__) . '/bootstrap.php';
 header('Cache-Control: no-store');
@@ -30,39 +28,10 @@ if ($utente === null) {
 
 $ruoli = (new AutorizzazioneService())->getRuoliUtente();
 $mostraCertificato = in_array('ISCRITTO', $ruoli, true);
-$tokenRecapito = TokenCsrf::genera($_SESSION, 'csrf_modifica_recapito');
-$risultatoRecapito = $_SESSION['risultato_recapito'] ?? null;
-unset($_SESSION['risultato_recapito']);
-$valoreRecapito = $utente['recapito'];
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$mostraCertificato) {
-        http_response_code(403);
-        exit('La modifica del recapito è riservata agli iscritti.');
-    }
-    if (!TokenCsrf::valida($_SESSION, 'csrf_modifica_recapito', $_POST['token_csrf'] ?? null)) {
-        http_response_code(403);
-        exit('Richiesta non valida. Ricarica la pagina e riprova.');
-    }
-
-    $recapito = $_POST['recapito'] ?? null;
-    if (!is_string($recapito)) {
-        $risultatoRecapito = ['esito' => 'errore', 'messaggio' => 'Inserisci un numero di telefono valido.'];
-    } else {
-        $valoreRecapito = $recapito;
-        try {
-            $risultatoRecapito = (new ModificaRecapitoService())->aggiorna($idUtente, $recapito);
-        } catch (Throwable $errore) {
-            error_log('UE-56: ' . $errore->getMessage());
-            $risultatoRecapito = ['esito' => 'errore', 'messaggio' => 'Non è stato possibile aggiornare il recapito. Riprova più tardi.'];
-        }
-    }
-
-    if ($risultatoRecapito['esito'] === 'successo') {
-        $_SESSION['risultato_recapito'] = $risultatoRecapito;
-        header('Location: profilo.php#recapito', true, 303);
-        exit;
-    }
+    header('Allow: GET, HEAD');
+    http_response_code(405);
+    exit('Per modificare il telefono, apri la pagina Modifica credenziali.');
 }
 
 $statoCertificato = null;
@@ -103,7 +72,6 @@ if ($mostraCertificato) {
     <title>Il mio profilo - FitSlot</title>
     <link rel="stylesheet" href="css/portale.css">
     <link rel="stylesheet" href="css/area-iscritto.css">
-    <link rel="stylesheet" href="css/accesso.css">
     <link rel="stylesheet" href="css/profilo.css?v=<?= filemtime(__DIR__ . '/css/profilo.css') ?>">
 </head>
 <body class="member-page">
@@ -161,31 +129,6 @@ if ($mostraCertificato) {
                         </dd>
                     </div>
                 </dl>
-
-                <?php if ($mostraCertificato): ?>
-                    <div class="profile-contact" id="recapito">
-                        <?php if ($risultatoRecapito !== null): ?>
-                            <p class="access-message <?= $risultatoRecapito['esito'] === 'successo' ? 'profile-contact-success' : 'access-error' ?>"
-                               role="<?= $risultatoRecapito['esito'] === 'successo' ? 'status' : 'alert' ?>">
-                                <?= htmlspecialchars($risultatoRecapito['messaggio'], ENT_QUOTES, 'UTF-8') ?>
-                            </p>
-                        <?php endif; ?>
-                        <details class="profile-contact-editor" <?= ($risultatoRecapito['esito'] ?? null) === 'errore' ? 'open' : '' ?>>
-                            <summary>Modifica telefono</summary>
-                            <form class="access-form" method="post" action="profilo.php#recapito">
-                                <input type="hidden" name="token_csrf" value="<?= htmlspecialchars($tokenRecapito, ENT_QUOTES, 'UTF-8') ?>">
-                                <div class="access-field">
-                                    <label for="recapito-telefono">Numero di telefono</label>
-                                    <input id="recapito-telefono" name="recapito" type="tel" autocomplete="tel" maxlength="190"
-                                           value="<?= htmlspecialchars($valoreRecapito, ENT_QUOTES, 'UTF-8') ?>"
-                                           aria-describedby="recapito-aiuto" required>
-                                    <p class="access-hint" id="recapito-aiuto">Puoi usare il prefisso internazionale, spazi e trattini.</p>
-                                </div>
-                                <button class="button primary access-action" type="submit">Salva telefono</button>
-                            </form>
-                        </details>
-                    </div>
-                <?php endif; ?>
 
                 <a class="button primary member-action" href="modifica-credenziali.php">
                     Modifica credenziali <span aria-hidden="true">&rarr;</span>

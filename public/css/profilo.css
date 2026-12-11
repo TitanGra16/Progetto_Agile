@@ -120,31 +120,3 @@
     display: inline-flex;
     margin-top: 22px;
 }
-
-.profile-contact {
-    margin-bottom: 24px;
-    scroll-margin-top: 24px;
-}
-
-.profile-contact-editor summary {
-    width: fit-content;
-    padding-block: 12px;
-    color: var(--accent);
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.profile-contact-editor .access-form {
-    margin-top: 14px;
-}
-
-.profile-contact-editor .access-hint {
-    margin: 0;
-    font-size: .875rem;
-}
-
-.profile-contact-success {
-    border: 1px solid #4c725d;
-    background: #1d3429;
-    color: #a9e9c1;
-}

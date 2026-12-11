@@ -8,10 +8,6 @@
     scroll-margin-top: 20px;
 }
 
-.credentials-panel:target {
-    border-color: var(--accent);
-}
-
 .credentials-panel .access-form {
     margin-top: 22px;
 }
@@ -23,8 +19,19 @@
     color: #a9e9c1;
 }
 
+.credentials-phone-hint {
+    margin: 0;
+    font-size: .875rem;
+}
+
 @media (min-width: 820px) {
     .credentials-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1120px) {
+    .credentials-grid:has(#modifica-telefono) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }

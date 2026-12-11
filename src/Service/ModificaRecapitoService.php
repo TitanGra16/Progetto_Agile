@@ -22,14 +22,15 @@ class ModificaRecapitoService
         }
 
         $recapito = trim($recapito);
+        $numero = str_replace([' ', '-', '(', ')'], '', $recapito);
         if (
             $recapito === '' ||
             mb_strlen($recapito) > 190 ||
-            preg_match('/^\+?[0-9][0-9 ()-]*$/D', $recapito) !== 1
+            preg_match('/^(?:\+39)?[0-9]{10}$/D', $numero) !== 1
         ) {
             return [
                 'esito' => 'errore',
-                'messaggio' => 'Inserisci un numero di telefono valido, di massimo 190 caratteri.',
+                'messaggio' => 'Inserisci un numero di 10 cifre, con prefisso +39 facoltativo.',
             ];
         }
 
