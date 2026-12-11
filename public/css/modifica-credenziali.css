@@ -6,6 +6,31 @@
 
 .credentials-panel {
     scroll-margin-top: 20px;
+    transition: border-color .2s ease;
+}
+
+.credentials-panel:focus-within {
+    border-color: var(--accent);
+}
+
+.credentials-panel:target {
+    animation: evidenzia-credenziali 1.8s ease-out;
+}
+
+@keyframes evidenzia-credenziali {
+    0%, 45% {
+        border-color: var(--accent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .credentials-panel {
+        transition: none;
+    }
+
+    .credentials-panel:target {
+        animation: none;
+    }
 }
 
 .credentials-panel .access-form {
