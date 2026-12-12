@@ -102,6 +102,9 @@
 }
 
 .course-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 18px;
 }
 
@@ -115,4 +118,26 @@
 .course-edit-button:hover {
     background: #284c39;
     filter: none;
+}
+
+/* Istruttori assegnati al corso */
+
+.course-instructors {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.course-instructors p {
+    margin: 8px 0;
+    line-height: 1.5;
+}
+
+.course-instructors strong {
+    color: var(--accent);
+}
+
+.course-instructors em {
+    color: var(--muted);
+    font-style: italic;
 }
