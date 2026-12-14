@@ -3,6 +3,7 @@
 declare (strict_types=1);
 
 use Ladythelemons\Fitslot\Repository\CorsoRepository;
+use Ladythelemons\Fitslot\Repository\AssegnazioneIstruttoriRepository;
 use Ladythelemons\Fitslot\DataModel\Corso;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
@@ -23,10 +24,22 @@ if (!(new AutorizzazioneService())->haAccessoA(['GESTORE'])) {
 
 
 $corsi = [];
+$assegnazioniPerCorso = [];
 $erroreCorsi = '';
 try {
     $corsi = (new CorsoRepository())->trovaTutti();
+
+    // Recupera gli istruttori assegnati a ciascun corso.
+    $repositoryAssegnazioni = new AssegnazioneIstruttoriRepository();
+
+    foreach ($corsi as $corso) {
+        $idCorso = (int) $corso->getId();
+
+        $assegnazioniPerCorso[$idCorso] =
+            $repositoryAssegnazioni->elencaPerCorso($idCorso);
+    }
 } catch (Throwable $errore) {
+
     $erroreCorsi = 'Non è stato possibile caricare l\'elenco dei corsi. Riprova più tardi.';
 }
 
@@ -126,11 +139,82 @@ $giorniSettimana = [
                                         </dd>
                                     </div>
                                 </dl>
+                                <?php
+                                // Recupera gli istruttori di questo corso.
+                                $assegnazioniCorso = $assegnazioniPerCorso[
+                                    (int) $corso->getId()
+                                ] ?? [];
+
+                                $nomeTitolare = null;
+                                $nomiSupplenti = [];
+
+                                foreach ($assegnazioniCorso as $assegnazione) {
+
+                                    $nomeCompleto = $assegnazione['nome'] . ' ' .
+                                                    $assegnazione['cognome'];
+
+                                    if ($assegnazione['ruolo'] === 'TITOLARE') {
+                                        $nomeTitolare = $nomeCompleto;
+                                    } else {
+                                        $nomiSupplenti[] = $nomeCompleto;
+                                    }
+                                }
+                                ?>
+
+                                <div class="course-instructors">
+
+                                    <p>
+                                        <strong>Istruttore titolare:</strong>
+
+                                        <?php if ($nomeTitolare !== null): ?>
+
+                                            <?= htmlspecialchars(
+                                                $nomeTitolare,
+                                                ENT_QUOTES | ENT_SUBSTITUTE,
+                                                'UTF-8'
+                                            ) ?>
+
+                                        <?php else: ?>
+
+                                            <em>Non ancora assegnato</em>
+
+                                        <?php endif; ?>
+                                    </p>
+
+                                    <p>
+                                        <strong>Supplenti:</strong>
+
+                                        <?php if ($nomiSupplenti !== []): ?>
+
+                                            <?= htmlspecialchars(
+                                                implode(', ', $nomiSupplenti),
+                                                ENT_QUOTES | ENT_SUBSTITUTE,
+                                                'UTF-8'
+                                            ) ?>
+
+                                        <?php else: ?>
+
+                                            <em>Nessuno</em>
+
+                                        <?php endif; ?>
+                                    </p>
+
+                                </div>
+
                                 <div class="course-card-actions">
-                                    <a class="button course-edit-button" href="aggiunge-corso.php?id=<?= (int) $corso->getId() ?>"
+
+                                    <a class="button course-edit-button"
+                                       href="aggiunge-corso.php?id=<?= (int) $corso->getId() ?>"
                                        aria-label="Modifica <?= htmlspecialchars($corso->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                                         Modifica
                                     </a>
+
+                                    <a class="button course-edit-button"
+                                       href="assegnazione-istruttori.php?corso_id=<?= (int) $corso->getId() ?>"
+                                       aria-label="Assegna istruttori al corso <?= htmlspecialchars($corso->getNome(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                                        Assegna istruttori
+                                    </a>
+
                                 </div>
                             </li>
                         <?php endforeach; ?>
