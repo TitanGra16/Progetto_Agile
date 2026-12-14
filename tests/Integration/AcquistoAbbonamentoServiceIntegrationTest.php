@@ -8,6 +8,7 @@ use Ladythelemons\Fitslot\Repository\PagamentoRepository;
 use Ladythelemons\Fitslot\Repository\RicevutaRepository;
 use Ladythelemons\Fitslot\Repository\TipoAbbonamentoRepository;
 use Ladythelemons\Fitslot\Service\AcquistoAbbonamentoService;
+use Ladythelemons\Fitslot\Service\AndamentoAbbonamentiService;
 use Ladythelemons\Fitslot\Service\PagamentoService;
 use PHPUnit\Framework\TestCase;
 
@@ -151,6 +152,59 @@ final class AcquistoAbbonamentoServiceIntegrationTest extends TestCase
         self::assertSame(0, $this->conta('pagamenti'));
         self::assertSame(0, $this->conta('ricevute'));
         self::assertStringNotContainsString('riservato', implode(' ', $risultato['errori']));
+    }
+
+    public function testAndamentoDopoAcquistoRinnovoConCambioPianoETentativoFallito(): void
+    {
+        $primo = $this->acquista();
+        self::assertSame('ok', $primo['esito']);
+        $altroTipo = $this->creaTipo(['nome' => 'Pacchetto 7 ingressi', 'ingressi_totali' => 7]);
+        $rinnovo = $this->acquista(['tipo_abbonamento_id' => $altroTipo]);
+        self::assertSame('ok', $rinnovo['esito']);
+        $fallito = $this->acquistaConErrorePagamento($this->input());
+        self::assertSame('errore', $fallito['esito']);
+
+        foreach ([$primo['pagamento_id'] => '2026-01-31 00:00:00', $rinnovo['pagamento_id'] => '2026-01-31 23:59:59'] as $id => $data) {
+            self::$connessione->execute_query('UPDATE pagamenti SET data_pagamento = ? WHERE id = ?', [$data, $id]);
+        }
+        $abbonamenti = new AbbonamentoRepository(self::$connessione);
+        $primaDelReport = $abbonamenti->elencaPerUtente($this->utenteId);
+        $report = new AndamentoAbbonamentiService($abbonamenti);
+
+        $giornoAcquisti = $report->calcola('2026-01-31', '2026-01-31');
+        self::assertSame('ok', $giornoAcquisti['esito']);
+        self::assertSame(['nuovi' => 1, 'rinnovi' => 1, 'scadenze' => 0], $giornoAcquisti['conteggi']);
+        self::assertSame(['nuovi' => 0, 'rinnovi' => 0, 'scadenze' => 0],
+            $report->calcola('2026-02-01', '2026-02-28')['conteggi']);
+        self::assertSame($primaDelReport, $abbonamenti->elencaPerUtente($this->utenteId));
+        self::assertSame(2, $this->conta('pagamenti'));
+        self::assertSame(2, $this->conta('ricevute'));
+    }
+
+    public function testAndamentoContaIlRinnovoAnticipatoAlPagamentoELeScadenzeAllaFineValidita(): void
+    {
+        $tipo = $this->creaTipo([
+            'nome' => 'Mensile', 'categoria' => 'TEMPO',
+            'durata_mesi' => 1, 'ingressi_totali' => null,
+        ]);
+        $primo = $this->acquista(['tipo_abbonamento_id' => $tipo]);
+        $rinnovo = $this->acquista(['tipo_abbonamento_id' => $tipo]);
+        self::assertSame('ok', $primo['esito']);
+        self::assertSame('ok', $rinnovo['esito']);
+
+        foreach ([$primo['pagamento_id'], $rinnovo['pagamento_id']] as $id) {
+            self::$connessione->execute_query('UPDATE pagamenti SET data_pagamento = ? WHERE id = ?', ['2026-01-31 10:00:00', $id]);
+        }
+        $abbonamenti = new AbbonamentoRepository(self::$connessione);
+        self::assertSame('2026-02-28', $abbonamenti->trovaPerId($rinnovo['id'])['data_inizio']);
+        $report = new AndamentoAbbonamentiService($abbonamenti);
+
+        self::assertSame(['nuovi' => 1, 'rinnovi' => 1, 'scadenze' => 0],
+            $report->calcola('2026-01-01', '2026-01-31')['conteggi']);
+        self::assertSame(['nuovi' => 0, 'rinnovi' => 0, 'scadenze' => 1],
+            $report->calcola('2026-02-01', '2026-02-28')['conteggi']);
+        self::assertSame(['nuovi' => 0, 'rinnovi' => 0, 'scadenze' => 1],
+            $report->calcola('2026-03-01', '2026-03-31')['conteggi']);
     }
 
     private function acquistaConErrorePagamento(array $input): array

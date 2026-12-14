@@ -205,6 +205,134 @@ final class AbbonamentoRepositoryTest extends TestCase
         self::assertNull($this->pagamenti->trovaPerId($pagamentoId));
     }
 
+    public function testAndamentoConCinqueNuoviTreRinnoviEDueScadenze(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $utenteId = $i === 0 ? $this->utenteId : $this->creaUtenteAndamento();
+            $id = $this->creaAbbonamento(['utente_id' => $utenteId]);
+            $this->pagaPerAndamento($id, '2026-12-01 10:00:00');
+            if ($i < 3) {
+                $rinnovo = $this->creaAbbonamento(['utente_id' => $utenteId]);
+                $this->pagaPerAndamento($rinnovo, '2026-12-20 10:00:00');
+            }
+        }
+        for ($i = 0; $i < 2; $i++) {
+            $id = $this->creaAbbonamento([
+                'utente_id' => $this->creaUtenteAndamento(),
+                'categoria_acquistata' => 'TEMPO', 'durata_mesi' => 1,
+                'data_inizio' => '2026-11-01', 'data_scadenza' => '2026-12-01',
+                'ingressi_iniziali' => null, 'ingressi_residui' => null,
+            ]);
+            $this->pagaPerAndamento($id, '2026-11-01 10:00:00');
+        }
+
+        self::assertSame(['nuovi' => 5, 'rinnovi' => 3, 'scadenze' => 2],
+            $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
+    }
+
+    public function testRinnovoConsideraLoStoricoAncheCambiandoTipoEConInizioFuturo(): void
+    {
+        $precedente = $this->creaAbbonamento();
+        $this->pagaPerAndamento($precedente, '2026-11-01 10:00:00');
+        self::$connessione->execute_query(
+            'INSERT INTO tipi_abbonamento (nome, categoria, prezzo, ingressi_totali, servizi_inclusi)
+             VALUES (?, ?, ?, ?, ?)', ['Altro piano', 'PACCHETTO', '100.00', 10, '[]']
+        );
+        $altroTipo = (int) self::$connessione->insert_id;
+        $rinnovo = $this->creaAbbonamento(['tipo_abbonamento_id' => $altroTipo, 'data_inizio' => '2027-01-01']);
+        $this->pagaPerAndamento($rinnovo, '2026-12-10 10:00:00');
+
+        self::assertSame(['nuovi' => 0, 'rinnovi' => 1, 'scadenze' => 0],
+            $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
+        self::assertSame(['nuovi' => 0, 'rinnovi' => 0, 'scadenze' => 0],
+            $this->repository->riepilogoAndamento('2027-01-01 00:00:00', '2027-02-01 00:00:00'));
+    }
+
+    public function testAcquistiAlloStessoIstanteContanoUnSoloNuovo(): void
+    {
+        for ($i = 0; $i < 2; $i++) {
+            $this->pagaPerAndamento($this->creaAbbonamento(), '2026-12-10 10:00:00');
+        }
+        self::assertSame(['nuovi' => 1, 'rinnovi' => 1, 'scadenze' => 0],
+            $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
+    }
+
+    public function testOrdinaLoStoricoPerPagamentoAncheSeInseritoDopo(): void
+    {
+        $this->pagaPerAndamento($this->creaAbbonamento(), '2026-12-10 10:00:00');
+        $this->pagaPerAndamento($this->creaAbbonamento(), '2026-11-10 10:00:00');
+        self::assertSame(['nuovi' => 0, 'rinnovi' => 1, 'scadenze' => 0],
+            $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
+    }
+
+    public function testEscludeAcquistiNonConfermatiESenzaPagamento(): void
+    {
+        foreach (['REGISTRATO', 'ANNULLATO'] as $stato) {
+            $id = $this->creaAbbonamento(['stato' => $stato]);
+            $this->pagaPerAndamento($id, '2026-11-01 10:00:00');
+        }
+        $this->creaAbbonamento();
+        $this->pagaPerAndamento($this->creaAbbonamento(), '2026-12-10 10:00:00');
+        self::assertSame(['nuovi' => 1, 'rinnovi' => 0, 'scadenze' => 0],
+            $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
+    }
+
+    public function testAndamentoRispettaGliEstremiDelPeriodo(): void
+    {
+        foreach (['2026-11-30 23:59:59', '2026-12-01 00:00:00', '2026-12-31 23:59:59', '2027-01-01 00:00:00'] as $data) {
+            $id = $this->creaAbbonamento(['utente_id' => $this->creaUtenteAndamento()]);
+            $this->pagaPerAndamento($id, $data);
+        }
+        self::assertSame(['nuovi' => 2, 'rinnovi' => 0, 'scadenze' => 0],
+            $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
+    }
+
+    public function testScadenzeUsanoLaFineValiditaEdEscludonoTitoliNonPagatiOAnnullati(): void
+    {
+        foreach (['2026-11-30', '2026-12-01', '2026-12-31', '2027-01-01'] as $fine) {
+            $id = $this->creaAbbonamento([
+                'utente_id' => $this->creaUtenteAndamento(),
+                'categoria_acquistata' => 'TEMPO', 'durata_mesi' => 12,
+                'data_inizio' => ((int) substr($fine, 0, 4) - 1) . substr($fine, 4),
+                'data_scadenza' => $fine,
+                'ingressi_iniziali' => null, 'ingressi_residui' => null,
+            ]);
+            $this->pagaPerAndamento($id, '2025-11-01 10:00:00');
+        }
+        $dati = [
+            'categoria_acquistata' => 'TEMPO', 'durata_mesi' => 1,
+            'data_inizio' => '2026-11-15', 'data_scadenza' => '2026-12-15',
+            'ingressi_iniziali' => null, 'ingressi_residui' => null,
+        ];
+        $this->creaAbbonamento($dati);
+        $annullato = $this->creaAbbonamento(array_replace($dati, ['stato' => 'ANNULLATO']));
+        $this->pagaPerAndamento($annullato, '2026-11-15 10:00:00');
+
+        self::assertSame(['nuovi' => 0, 'rinnovi' => 0, 'scadenze' => 2],
+            $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
+    }
+
+    public function testAndamentoSenzaDatiRestituisceZero(): void
+    {
+        self::assertSame(['nuovi' => 0, 'rinnovi' => 0, 'scadenze' => 0],
+            $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
+    }
+
+    private function creaUtenteAndamento(): int
+    {
+        self::$connessione->execute_query(
+            'INSERT INTO utenti (nome, cognome, data_nascita, email, recapito) VALUES (?, ?, ?, ?, ?)',
+            ['Test', 'Andamento', '2000-01-01', bin2hex(random_bytes(8)) . '@example.test', '3331234567']
+        );
+        return (int) self::$connessione->insert_id;
+    }
+
+    private function pagaPerAndamento(int $abbonamentoId, string $data): void
+    {
+        $id = $this->pagamenti->crea($abbonamentoId, '85.00', 'CARTA');
+        self::$connessione->execute_query('UPDATE pagamenti SET data_pagamento = ? WHERE id = ?', [$data, $id]);
+    }
+
     private static function eseguiMigration(string $file): void
     {
         $percorso = dirname(__DIR__, 2) . '/database/migrations/' . $file;
