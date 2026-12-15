@@ -213,6 +213,92 @@ class UtenteRepository
     
 
     /**
+     * Recupera i dati anagrafici di un utente con ruolo ISCRITTO.
+     * Restituisce null se l'iscritto non esiste.
+     *
+     * Con $blocca = true è necessaria una transazione già aperta.
+     */
+    public function trovaAnagraficaIscrittoPerId(
+        int $id,
+        bool $blocca = false
+    ): ?array {
+        $sql = "
+            SELECT
+                u.id,
+                u.nome,
+                u.cognome,
+                u.data_nascita,
+                u.recapito,
+                u.email
+            FROM utenti u
+            WHERE u.id = ?
+              AND EXISTS (
+                  SELECT 1
+                  FROM account_ruoli ar
+                  INNER JOIN ruoli r ON r.id = ar.ruolo_id
+                  WHERE ar.account_id = u.id
+                    AND r.nome = 'ISCRITTO'
+              )
+        ";
+
+        if ($blocca) {
+            $sql .= ' FOR UPDATE';
+        }
+
+        $query = $this->connessione->prepare($sql);
+        $query->bind_param('i', $id);
+        $query->execute();
+
+        $risultato = $query->get_result();
+        $iscritto = $risultato->fetch_assoc();
+
+        $query->close();
+
+        return $iscritto ?: null;
+    }
+
+    /**
+     * Aggiorna i dati anagrafici di un utente con ruolo ISCRITTO.
+     *
+     * I dati devono essere già stati validati dal Service.
+     *
+     * @param array{
+     *     nome: string,
+     *     cognome: string,
+     *     data_nascita: string,
+     *     recapito: string,
+     *     email: string
+     * } $dati
+     */
+    public function aggiornaAnagraficaIscritto(int $id, array $dati): void
+    {
+        $this->connessione->execute_query(
+            "UPDATE utenti
+             SET nome = ?,
+                 cognome = ?,
+                 data_nascita = ?,
+                 recapito = ?,
+                 email = ?
+             WHERE id = ?
+               AND EXISTS (
+                   SELECT 1
+                   FROM account_ruoli ar
+                   INNER JOIN ruoli r ON r.id = ar.ruolo_id
+                   WHERE ar.account_id = utenti.id
+                     AND r.nome = 'ISCRITTO'
+               )",
+            [
+                $dati['nome'],
+                $dati['cognome'],
+                $dati['data_nascita'],
+                $dati['recapito'],
+                $dati['email'],
+                $id,
+            ]
+        );
+    }
+
+    /**
      * Aggiorna l'indirizzo email dell'utente identificato dall'ID.
      */
     public function aggiornaEmail(int $idUtente, string $nuovaEmail): void

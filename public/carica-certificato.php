@@ -125,7 +125,7 @@ $caricamentoRiuscito =
 <main class="page-shell">
 
     <div class="page-heading">
-        <span class="eyebrow">UE-51 · Area iscritto</span>
+            <span class="eyebrow">Area iscritto</span>
 
         <h1>Carica certificato medico</h1>
 
