@@ -6,6 +6,8 @@ namespace Ladythelemons\Fitslot\Repository;
 
 use Ladythelemons\Fitslot\Config\Database;
 use mysqli;
+use DomainException;
+use Throwable;
 
 class DisponibilitaIstruttoreRepository
 {
@@ -45,6 +47,38 @@ class DisponibilitaIstruttoreRepository
         $query->close();
 
         return $disponibilita;
+    }
+
+    public static function versione(array $fasce): string
+    {
+        return hash('sha256', json_encode($fasce, JSON_THROW_ON_ERROR));
+    }
+
+    /** Sostituisce solo la settimana dell'account indicato, in una transazione. */
+    public function sostituisciSettimana(int $accountId, array $fasce, string $versione): void
+    {
+        $this->connessione->begin_transaction();
+        try {
+            $account = $this->connessione->execute_query(
+                'SELECT id FROM account WHERE id = ? FOR UPDATE', [$accountId]
+            )->fetch_assoc();
+            if ($account === null) {
+                throw new DomainException('Account non trovato.');
+            }
+            if (!hash_equals(self::versione($this->trovaPerAccount($accountId)), $versione)) {
+                throw new DomainException('La disponibilità è cambiata in un’altra scheda. Ricarica la settimana prima di modificarla.');
+            }
+            $this->connessione->execute_query(
+                'DELETE FROM disponibilita_istruttori WHERE account_id = ?', [$accountId]
+            );
+            foreach ($fasce as $fascia) {
+                $this->salva($accountId, $fascia['giorno_settimana'], $fascia['ora_inizio'], $fascia['ora_fine']);
+            }
+            $this->connessione->commit();
+        } catch (Throwable $errore) {
+            $this->connessione->rollback();
+            throw $errore;
+        }
     }
 
     /**
