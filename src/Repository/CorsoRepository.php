@@ -8,6 +8,8 @@ use Ladythelemons\Fitslot\Config\Database;
 use Ladythelemons\Fitslot\Exception\ConflittoOrarioCorsoException;
 use Ladythelemons\Fitslot\Service\ValidatoreCorso;
 use Ladythelemons\Fitslot\DataModel\Corso;
+use DateTimeImmutable;
+use DateTimeZone;
 use mysqli;
 use Throwable;
 
@@ -217,12 +219,60 @@ class CorsoRepository
                 [$idCorso, ...$valoriGiorni]
             );
 
+            $this->sincronizzaLezioniFuture($idCorso, $dati);
+
             $this->connessione->commit();
             return true;
         } catch (Throwable $errore) {
             $this->connessione->rollback();
             throw $errore;
         }
+    }
+
+    /** @param array<string, mixed> $dati */
+    private function sincronizzaLezioniFuture(int $idCorso, array $dati): void
+    {
+        $dataOdierna = new DateTimeImmutable(
+            'today',
+            new DateTimeZone('Europe/Rome')
+        );
+        $oggi = $dataOdierna->format('Y-m-d');
+
+        $this->connessione->execute_query(
+            'UPDATE lezioni
+             SET ora_inizio = ?, ora_fine = ?, sala_id = ?
+             WHERE corso_id = ? AND data_lezione >= ?',
+            [
+                trim($dati['ora_inizio']),
+                trim($dati['ora_fine']),
+                (int) $dati['sala_id'],
+                $idCorso,
+                $oggi,
+            ]
+        );
+
+        $giorniDaEliminare = [];
+        foreach (ValidatoreCorso::GIORNI as $indice => $giorno) {
+            if (!\in_array($giorno, $dati['giorni'], true)) {
+                $giorniDaEliminare[] = $indice;
+            }
+        }
+
+        if ($giorniDaEliminare === []) {
+            return;
+        }
+
+        $segnaposto = implode(
+            ', ',
+            array_fill(0, \count($giorniDaEliminare), '?')
+        );
+        $this->connessione->execute_query(
+            'DELETE FROM lezioni
+             WHERE corso_id = ?
+               AND data_lezione >= ?
+               AND WEEKDAY(data_lezione) IN (' . $segnaposto . ')',
+            [$idCorso, $oggi, ...$giorniDaEliminare]
+        );
     }
 
     private function haConflittoOrario(array $dati, ?int $idCorsoEscluso = null): bool
