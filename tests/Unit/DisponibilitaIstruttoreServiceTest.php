@@ -8,6 +8,56 @@ use PHPUnit\Framework\TestCase;
 
 final class DisponibilitaIstruttoreServiceTest extends TestCase
 {
+    public function testAccettaSoloFasceIntereNellOrarioDiApertura(): void
+    {
+        $servizio = new DisponibilitaIstruttoreService($this->createStub(DisponibilitaIstruttoreRepository::class));
+        foreach ([['05:00', '05:30'], ['23:30', '24:00'], ['05:00', '24:00']] as [$inizio, $fine]) {
+            self::assertSame([], $servizio->valida(7, ['giorno_settimana' => 1, 'ora_inizio' => $inizio, 'ora_fine' => $fine])['errori']);
+        }
+        foreach ([['04:30', '05:30'], ['23:30', '24:30'], ['09:10', '10:00'], ['24:00', '24:00'], ['23:30', '00:00']] as [$inizio, $fine]) {
+            self::assertNotEmpty($servizio->valida(7, ['giorno_settimana' => 1, 'ora_inizio' => $inizio, 'ora_fine' => $fine])['errori']);
+        }
+    }
+
+    public function testSalvaLaSettimanaSoloPerLAccountIndicato(): void
+    {
+        $repository = $this->createMock(DisponibilitaIstruttoreRepository::class);
+        $fasce = [['giorno_settimana' => 1, 'ora_inizio' => '09:30', 'ora_fine' => '12:00']];
+        $versione = str_repeat('a', 64);
+        $repository->expects(self::once())->method('sostituisciSettimana')->with(7, $fasce, $versione);
+        $input = $fasce;
+        $input[0]['account_id'] = 999;
+
+        $risultato = (new DisponibilitaIstruttoreService($repository))->salvaSettimana(7, $input, $versione);
+
+        self::assertSame('ok', $risultato['esito']);
+    }
+
+    public function testRifiutaSettimaneNonValidePrimaDiScrivere(): void
+    {
+        $repository = $this->createMock(DisponibilitaIstruttoreRepository::class);
+        $repository->expects(self::never())->method('sostituisciSettimana');
+        $servizio = new DisponibilitaIstruttoreService($repository);
+        $fascia = ['giorno_settimana' => 1, 'ora_inizio' => '09:00', 'ora_fine' => '12:00'];
+        foreach ([null, ['non valida'], [$fascia, $fascia], [array_replace($fascia, ['giorno_settimana' => 8])], [array_replace($fascia, ['ora_inizio' => '09:10'])]] as $fasce) {
+            self::assertSame('errore', $servizio->salvaSettimana(7, $fasce, str_repeat('a', 64))['esito']);
+        }
+        self::assertSame('errore', $servizio->salvaSettimana(7, [], 'versione-non-valida')['esito']);
+        self::assertSame('errore', $servizio->salvaSettimana(0, [], str_repeat('a', 64))['esito']);
+    }
+
+    public function testSegnalaUnaSettimanaModificataInUnAltraScheda(): void
+    {
+        $repository = $this->createMock(DisponibilitaIstruttoreRepository::class);
+        $repository->expects(self::once())->method('sostituisciSettimana')
+            ->willThrowException(new DomainException('Settimana modificata.'));
+
+        $risultato = (new DisponibilitaIstruttoreService($repository))->salvaSettimana(7, [], str_repeat('a', 64));
+
+        self::assertSame('errore', $risultato['esito']);
+        self::assertSame('Settimana modificata.', $risultato['errori']['settimana']);
+    }
+
     public function testCreaUnaDisponibilitaValida(): void
     {
         $repository = $this->createMock(DisponibilitaIstruttoreRepository::class);

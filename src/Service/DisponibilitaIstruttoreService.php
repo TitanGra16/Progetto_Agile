@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace Ladythelemons\Fitslot\Service;
 
 use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;
+use DomainException;
 
 class DisponibilitaIstruttoreService
 {
+    public const ORA_APERTURA = '05:00';
+    public const ORA_CHIUSURA = '24:00';
+    public const PRIMA_FASCIA = 10;
+    public const FINE_FASCE = 48;
+
     public const GIORNI = [
         1 => 'Lunedì',
         2 => 'Martedì',
@@ -30,6 +36,36 @@ class DisponibilitaIstruttoreService
     public function elencaTutte(): array
     {
         return $this->repository->trovaTutte();
+    }
+
+    public function salvaSettimana(int $accountId, mixed $fasce, mixed $versione): array
+    {
+        if ($accountId <= 0 || !is_array($fasce) || !array_is_list($fasce)
+            || count($fasce) > 1000 || !is_string($versione)
+            || !preg_match('/^[a-f0-9]{64}$/D', $versione)) {
+            return $this->errore(['settimana' => 'La settimana inviata non è valida. Ricarica la pagina e riprova.']);
+        }
+        $dati = [];
+        $esistenti = [];
+        foreach ($fasce as $fascia) {
+            if (!is_array($fascia)) {
+                return $this->errore(['settimana' => 'Le fasce inviate non sono valide.']);
+            }
+            $verifica = $this->valida($accountId, $fascia, $esistenti);
+            if ($verifica['errori'] !== []) {
+                return $this->errore($verifica['errori']);
+            }
+            $dati[] = $verifica['dati'];
+            $esistenti[] = $verifica['dati'] + ['id' => count($dati)];
+        }
+        try {
+            $this->repository->sostituisciSettimana($accountId, $dati, $versione);
+        } catch (DomainException $errore) {
+            return $this->errore(['settimana' => $errore->getMessage()]);
+        } catch (\mysqli_sql_exception) {
+            return $this->errore(['database' => 'Non è stato possibile salvare la settimana. Le disponibilità precedenti sono state conservate.']);
+        }
+        return ['esito' => 'ok', 'messaggio' => 'Settimana aggiornata.', 'errori' => [], 'id' => null];
     }
 
     public function crea(int $accountId, array $input): array
@@ -134,13 +170,16 @@ class DisponibilitaIstruttoreService
             $errori['giorno_settimana'] = 'Seleziona un giorno della settimana valido.';
         }
         if ($oraInizio === null) {
-            $errori['ora_inizio'] = 'Inserisci un orario di inizio valido.';
+            $errori['ora_inizio'] = 'Inserisci un orario di inizio valido, a intervalli di 30 minuti.';
         }
         if ($oraFine === null) {
-            $errori['ora_fine'] = 'Inserisci un orario di fine valido.';
+            $errori['ora_fine'] = 'Inserisci un orario di fine valido, a intervalli di 30 minuti.';
         }
 
         if ($oraInizio !== null && $oraFine !== null) {
+            if ($oraInizio < self::ORA_APERTURA || $oraFine > self::ORA_CHIUSURA) {
+                $errori['orari'] = 'Le disponibilità devono rientrare nell’orario di apertura: 05:00–24:00.';
+            }
             if ($oraInizio >= $oraFine) {
                 $errori['orari'] = 'L’orario di fine deve essere successivo all’orario di inizio.';
             }
@@ -183,7 +222,7 @@ class DisponibilitaIstruttoreService
 
     private function normalizzaOra(mixed $valore): ?string
     {
-        if (!is_string($valore) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $valore)) {
+        if (!is_string($valore) || !preg_match('/^(?:(?:[01]\d|2[0-3]):(?:00|30)|24:00)$/D', $valore)) {
             return null;
         }
 
