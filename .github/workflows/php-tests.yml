@@ -6,6 +6,7 @@
         - Main
         - 'feature/**'
         - 'chore/**'
+        - 'fix/**'
     pull_request:
       branches:
         - Main
