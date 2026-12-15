@@ -45,10 +45,158 @@
     color: var(--accent);
 }
 
+.member-hero-description {
+    max-width: 42rem;
+    margin: -8px 0 24px;
+    color: #e4e4e4;
+    font-size: 1.1rem;
+    line-height: 1.6;
+}
+
 .member-action {
     gap: 10px;
     min-height: 48px;
     border-radius: 10px;
+}
+
+.member-hero .member-action.primary {
+    min-height: 56px;
+    padding-inline: 22px;
+    font-size: 1.05rem;
+}
+
+.palinsesto-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.palinsesto-navigation h2 {
+    margin: 0;
+    text-align: center;
+}
+
+.palinsesto-navigation .is-disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.palinsesto-page-shell {
+    max-width: 1600px;
+}
+
+.palinsesto-calendar {
+    min-width: 84rem;
+    font-size: 1rem;
+}
+
+.palinsesto-calendar th:first-child {
+    min-width: 13rem;
+}
+
+.palinsesto-calendar td {
+    min-width: 10rem;
+    height: 92px;
+    padding: 18px 14px;
+    background: #17181b;
+}
+
+.palinsesto-calendar thead th {
+    padding-block: 16px;
+    border-bottom: 2px solid var(--accent);
+    background: #2d211b;
+    color: var(--accent);
+    text-align: center;
+}
+
+.palinsesto-calendar thead th:first-child {
+    background: var(--accent);
+    color: #171719;
+    text-align: left;
+}
+
+.palinsesto-calendar tbody tr:nth-child(even) td {
+    background: #1d1e21;
+}
+
+.palinsesto-calendar tbody th[scope="row"] {
+    border-left: 4px solid var(--accent);
+    background: var(--surface-soft);
+    font-size: 1.05rem;
+}
+
+.palinsesto-calendar td:empty::after {
+    color: #77777c;
+    content: "—";
+}
+
+.palinsesto-session {
+    padding: 12px;
+    border: 1px solid #59402e;
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    background: #30241d;
+    white-space: nowrap;
+}
+
+.palinsesto-session + .palinsesto-session {
+    margin-top: 8px;
+}
+
+.palinsesto-session time {
+    font-weight: 700;
+}
+
+.palinsesto-session small {
+    color: #dedee2;
+}
+
+.palinsesto-session-color-2 {
+    border-color: #3a7495;
+    background: #1d2b37;
+}
+
+.palinsesto-session-color-2 time {
+    color: #9bdcff;
+}
+
+.palinsesto-session-color-3 {
+    border-color: #73548e;
+    background: #2b2435;
+}
+
+.palinsesto-session-color-3 time {
+    color: #d1aaff;
+}
+
+.palinsesto-session-color-4 {
+    border-color: #39796d;
+    background: #1f302f;
+}
+
+.palinsesto-session-color-4 time {
+    color: #8ee0c6;
+}
+
+.palinsesto-session-color-5 {
+    border-color: #814058;
+    background: #35232b;
+}
+
+.palinsesto-session-color-5 time {
+    color: #ff9fbb;
+}
+
+.palinsesto-session-color-6 {
+    border-color: #77773e;
+    background: #30301f;
+}
+
+.palinsesto-session-color-6 time {
+    color: #e3dc8b;
 }
 
 .member-certificate {
