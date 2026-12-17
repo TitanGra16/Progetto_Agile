@@ -82,7 +82,7 @@ final class DisponibilitaIstruttoreServiceTest extends TestCase
 
     public function testSegnalaUnErroreSeIlSalvataggioFallisce(): void
     {
-        $repository = $this->createMock(DisponibilitaIstruttoreRepository::class);
+        $repository = $this->createStub(DisponibilitaIstruttoreRepository::class);
         $repository->method('trovaPerAccount')->willReturn([]);
         $repository->method('salva')->willThrowException(new mysqli_sql_exception('Errore di test'));
 
