@@ -61,6 +61,20 @@ class CorrezioneDatiIscrittoService
             ];
         }
 
+        // Applichiamo le stesse regole della UE-56 al recapito telefonico.
+        $numero = str_replace(
+            [' ', '-', '(', ')'],
+            '',
+            $datiPuliti['recapito']
+        );
+
+        if (preg_match('/^(?:\+39)?[0-9]{10}$/D', $numero) !== 1) {
+            return [
+                'esito' => 'dati_non_validi',
+                'messaggio' => 'Inserisci un numero di 10 cifre, con prefisso +39 facoltativo.',
+            ];
+        }
+
         // Verifichiamo che l'iscritto esista realmente.
         $iscritto = $this->utenti->trovaAnagraficaIscrittoPerId(
             $idIscritto

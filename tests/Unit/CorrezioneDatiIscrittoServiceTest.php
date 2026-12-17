@@ -172,6 +172,12 @@ final class CorrezioneDatiIscrittoServiceTest extends TestCase
             'recapito vuoto' => [
                 ['recapito' => ''],
             ],
+            'recapito non numerico' => [
+                ['recapito' => 'abc'],
+            ],
+            'recapito troppo corto' => [
+                ['recapito' => '12345'],
+            ],
             'nome non testuale' => [
                 ['nome' => 123],
             ],

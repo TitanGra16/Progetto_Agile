@@ -100,7 +100,10 @@ final class CorrezioneDatiIscrittoIntegrationTest extends TestCase
     {
         self::$connessione->begin_transaction();
 
-        $this->repository = new UtenteRepository(self::$connessione);
+        $this->repository = new UtenteRepository(
+            self::$connessione,
+            false
+        );
 
         $this->service = new CorrezioneDatiIscrittoService(
             $this->repository
@@ -348,6 +351,150 @@ final class CorrezioneDatiIscrittoIntegrationTest extends TestCase
         self::assertSame(
             $prima,
             $this->leggiUtente($this->idIscritto)
+        );
+    }
+
+    public function testCambioEmailInvalidaTokenAccountPending(): void
+    {
+        $token = str_repeat('a', 64);
+        $scadenza = '2030-01-01 12:00:00';
+
+        // Simuliamo un account in attesa con un link di attivazione.
+        self::$connessione->execute_query(
+            "UPDATE account
+             SET stato = 'PENDING',
+                 activation_token_hash = ?,
+                 activation_expires_at = ?
+             WHERE id = ?",
+            [
+                $token,
+                $scadenza,
+                $this->idIscritto,
+            ]
+        );
+
+        // La Reception modifica l'email dell'iscritto.
+        $dati = $this->datiCorretti();
+        $dati['email'] = 'nuova-email@example.test';
+
+        $risultato = $this->service->correggi(
+            $this->idIscritto,
+            $dati
+        );
+
+        self::assertSame('ok', $risultato['esito']);
+
+        $account = $this->leggiAccount($this->idIscritto);
+
+        // Il vecchio token non deve più essere utilizzabile.
+        self::assertNull($account['activation_token_hash']);
+        self::assertNull($account['activation_expires_at']);
+
+        // La nuova email deve essere stata salvata.
+        $utente = $this->leggiUtente($this->idIscritto);
+
+        self::assertSame(
+            'nuova-email@example.test',
+            $utente['email']
+        );
+    }
+
+    public function testTokenRimaneValidoSeEmailNonCambia(): void
+    {
+        $token = str_repeat('b', 64);
+        $scadenza = '2030-01-01 12:00:00';
+
+        self::$connessione->execute_query(
+            "UPDATE account
+             SET stato = 'PENDING',
+                 activation_token_hash = ?,
+                 activation_expires_at = ?
+             WHERE id = ?",
+            [
+                $token,
+                $scadenza,
+                $this->idIscritto,
+            ]
+        );
+
+        // Modifichiamo il cognome, mantenendo la stessa email.
+        $dati = $this->datiCorretti();
+        $dati['email'] = 'primo@example.test';
+
+        $risultato = $this->service->correggi(
+            $this->idIscritto,
+            $dati
+        );
+
+        self::assertSame('ok', $risultato['esito']);
+
+        $account = $this->leggiAccount($this->idIscritto);
+
+        // Il token deve restare invariato.
+        self::assertSame(
+            $token,
+            $account['activation_token_hash']
+        );
+
+        self::assertSame(
+            $scadenza,
+            $account['activation_expires_at']
+        );
+    }
+
+    public function testRollbackRipristinaEmailETokenDiAttivazione(): void
+    {
+        $token = str_repeat('c', 64);
+        $scadenza = '2030-01-01 12:00:00';
+
+        // Prepariamo un account in attesa di attivazione.
+        self::$connessione->execute_query(
+            "UPDATE account
+             SET stato = 'PENDING',
+                 activation_token_hash = ?,
+                 activation_expires_at = ?
+             WHERE id = ?",
+            [$token, $scadenza, $this->idIscritto]
+        );
+
+        $utentePrima = $this->leggiUtente($this->idIscritto);
+        $accountPrima = $this->leggiAccount($this->idIscritto);
+
+        // Memorizziamo lo stato precedente alla correzione.
+        self::$connessione->query(
+            'SAVEPOINT prima_della_modifica_email'
+        );
+
+        $dati = $this->datiCorretti();
+        $dati['email'] = 'nuova-email@example.test';
+
+        $risultato = $this->service->correggi(
+            $this->idIscritto,
+            $dati
+        );
+
+        self::assertSame('ok', $risultato['esito']);
+
+        // Verifichiamo che il salvataggio abbia invalidato il token.
+        $accountModificato = $this->leggiAccount($this->idIscritto);
+
+        self::assertNull($accountModificato['activation_token_hash']);
+        self::assertNull($accountModificato['activation_expires_at']);
+
+        // Simuliamo l'annullamento della transazione.
+        self::$connessione->query(
+            'ROLLBACK TO SAVEPOINT prima_della_modifica_email'
+        );
+
+        // Devono essere ripristinati sia l'email sia il token.
+        self::assertSame(
+            $utentePrima,
+            $this->leggiUtente($this->idIscritto)
+        );
+
+        self::assertSame(
+            $accountPrima,
+            $this->leggiAccount($this->idIscritto)
         );
     }
 

@@ -11,18 +11,22 @@ use mysqli;
 class UtenteRepository
 {
     private mysqli $connessione;
+    private bool $gestisceTransazione;
 
     /**
      * Crea il repository con una connessione esistente o ne apre una nuova.
      *
      * @param mysqli|null $connessione Connessione da riutilizzare, se disponibile.
      */
-    public function __construct(?mysqli $connessione = null)
-    {
+    public function __construct(
+        ?mysqli $connessione = null,
+        bool $gestisceTransazione = true
+    ) {
         if ($connessione === null) {
             $connessione = Database::connetti();
         }
         $this->connessione = $connessione;
+        $this->gestisceTransazione = $gestisceTransazione;
     }
 
     /**
@@ -272,30 +276,82 @@ class UtenteRepository
      */
     public function aggiornaAnagraficaIscritto(int $id, array $dati): void
     {
-        $this->connessione->execute_query(
-            "UPDATE utenti
-             SET nome = ?,
-                 cognome = ?,
-                 data_nascita = ?,
-                 recapito = ?,
-                 email = ?
-             WHERE id = ?
-               AND EXISTS (
-                   SELECT 1
-                   FROM account_ruoli ar
-                   INNER JOIN ruoli r ON r.id = ar.ruolo_id
-                   WHERE ar.account_id = utenti.id
-                     AND r.nome = 'ISCRITTO'
-               )",
-            [
-                $dati['nome'],
-                $dati['cognome'],
-                $dati['data_nascita'],
-                $dati['recapito'],
-                $dati['email'],
+        if ($this->gestisceTransazione) {
+            $this->connessione->begin_transaction();
+        }
+
+        try {
+            // Blocchiamo l'iscritto mentre controlliamo e aggiorniamo i dati.
+            $precedente = $this->trovaAnagraficaIscrittoPerId(
                 $id,
-            ]
-        );
+                true
+            );
+
+            if ($precedente === null) {
+                if ($this->gestisceTransazione) {
+                    $this->connessione->commit();
+                }
+
+                return;
+            }
+
+            // Verifichiamo se l'indirizzo email è cambiato realmente.
+            $emailModificata = (
+                $precedente['email'] !== $dati['email']
+            );
+
+            // Aggiorniamo i dati anagrafici.
+            $this->connessione->execute_query(
+                "UPDATE utenti
+                 SET nome = ?,
+                     cognome = ?,
+                     data_nascita = ?,
+                     recapito = ?,
+                     email = ?
+                 WHERE id = ?
+                   AND EXISTS (
+                       SELECT 1
+                       FROM account_ruoli ar
+                       INNER JOIN ruoli r ON r.id = ar.ruolo_id
+                       WHERE ar.account_id = utenti.id
+                         AND r.nome = 'ISCRITTO'
+                   )",
+                [
+                    $dati['nome'],
+                    $dati['cognome'],
+                    $dati['data_nascita'],
+                    $dati['recapito'],
+                    $dati['email'],
+                    $id,
+                ]
+            );
+
+            // Se cambia l'email di un account in attesa,
+            // il precedente link di attivazione non deve più funzionare.
+            if ($emailModificata) {
+                $this->connessione->execute_query(
+                    "UPDATE account
+                     SET activation_token_hash = NULL,
+                         activation_expires_at = NULL
+                     WHERE id = ?
+                       AND stato = 'PENDING'",
+                    [$id]
+                );
+            }
+
+            // Entrambe le modifiche vengono salvate insieme.
+            if ($this->gestisceTransazione) {
+                $this->connessione->commit();
+            }
+
+        } catch (\Throwable $errore) {
+            // Se qualcosa fallisce, annulliamo tutta l'operazione.
+            if ($this->gestisceTransazione) {
+                $this->connessione->rollback();
+            }
+
+            throw $errore;
+        }
     }
 
     /**
