@@ -41,7 +41,7 @@ final class AbbonamentoAttivoServiceTest extends TestCase
 
     public function testRestituisceElencoVuotoSeNonEsistonoAbbonamentiAttivi(): void
     {
-        $repository = $this->createMock(AbbonamentoRepository::class);
+        $repository = $this->createStub(AbbonamentoRepository::class);
         $repository->method('elencaAttivi')->willReturn([]);
 
         self::assertSame(
@@ -55,7 +55,7 @@ final class AbbonamentoAttivoServiceTest extends TestCase
 
     public function testMantieneIDatiNecessariAllaVisualizzazione(): void
     {
-        $repository = $this->createMock(AbbonamentoRepository::class);
+        $repository = $this->createStub(AbbonamentoRepository::class);
         $abbonamento = [
             'id' => 8,
             'utente_id' => 12,
