@@ -104,7 +104,13 @@ try {
     <main class="page-shell">
         <section class="member-hero" aria-labelledby="member-title">
             <h1 id="member-title">Area <span>iscritto</span></h1>
-            <a class="button primary member-action" href="profilo.php">
+            <p class="member-hero-description">
+                Scopri i corsi, gli orari e le sale da questa settimana all’ottava.
+            </p>
+            <a class="button primary member-action" href="palinsesto.php">
+                Consulta il palinsesto <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a class="button secondary member-action" href="profilo.php">
                 Il mio profilo <span aria-hidden="true">&rarr;</span>
             </a>
         </section>
