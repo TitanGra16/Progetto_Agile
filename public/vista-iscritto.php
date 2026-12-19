@@ -35,12 +35,12 @@ if (!$accessoConsentito) {
     exit('Accesso non autorizzato.');
 }
 
-$abbonamentoAttivo = null;
+$abbonamentiAttivi = [];
 $erroreAbbonamento = false;
 try {
-    $abbonamentoAttivo = (new AbbonamentoAttivoService(
+    $abbonamentiAttivi = (new AbbonamentoAttivoService(
         new AbbonamentoRepository()
-    ))->trovaPerUtente($idUtente);
+    ))->elencaPerUtente($idUtente);
 } catch (Throwable $errore) {
     error_log('Area iscritto - abbonamento: ' . $errore->getMessage());
     $erroreAbbonamento = true;
@@ -116,44 +116,47 @@ try {
         </section>
 
         <section class="member-subscription" aria-labelledby="member-subscription-title">
-            <div>
-                <div class="member-certificate-heading">
-                    <h2 id="member-subscription-title">Abbonamento</h2>
-                    <?php if ($abbonamentoAttivo !== null): ?>
-                        <span class="member-status active">Attivo</span>
-                    <?php endif; ?>
+            <h2 id="member-subscription-title">Abbonamenti attivi</h2>
+            <?php if ($erroreAbbonamento): ?>
+                <p>Le informazioni degli abbonamenti non sono disponibili. Riprova più tardi.</p>
+            <?php elseif ($abbonamentiAttivi === []): ?>
+                <p>Non hai abbonamenti attivi.</p>
+            <?php else: ?>
+                <?php
+                $categorieAbbonamento = [
+                    'SINGOLO' => 'Ingresso singolo',
+                    'PACCHETTO' => 'Pacchetto ingressi',
+                    'TEMPO' => 'Abbonamento a tempo',
+                ];
+                ?>
+                <div class="member-subscription-list">
+                    <?php foreach ($abbonamentiAttivi as $abbonamentoAttivo): ?>
+                        <?php
+                        $serviziDisponibili = [];
+                        foreach ($abbonamentoAttivo['servizi_inclusi'] ?? [] as $servizio) {
+                            $serviziDisponibili[] = TipoAbbonamentoService::SERVIZI[$servizio] ?? $servizio;
+                        }
+                        ?>
+                        <article class="member-subscription-item" aria-labelledby="abbonamento-<?= (int) $abbonamentoAttivo['id'] ?>">
+                            <div class="member-certificate-heading">
+                                <h3 id="abbonamento-<?= (int) $abbonamentoAttivo['id'] ?>"><?= htmlspecialchars((string) $abbonamentoAttivo['nome_acquistato'], ENT_QUOTES, 'UTF-8') ?></h3>
+                                <span class="member-status active">Attivo</span>
+                            </div>
+                            <p>Tipo: <?= htmlspecialchars($categorieAbbonamento[$abbonamentoAttivo['categoria_acquistata']] ?? 'Non specificato', ENT_QUOTES, 'UTF-8') ?></p>
+                            <p>Servizi inclusi: <?= htmlspecialchars(implode(', ', $serviziDisponibili), ENT_QUOTES, 'UTF-8') ?></p>
+                            <?php if ($abbonamentoAttivo['data_scadenza'] !== null): ?>
+                                <p>Scadenza:
+                                    <time datetime="<?= htmlspecialchars($abbonamentoAttivo['data_scadenza'], ENT_QUOTES, 'UTF-8') ?>">
+                                        <?= (new DateTimeImmutable($abbonamentoAttivo['data_scadenza']))->format('d/m/Y') ?>
+                                    </time>
+                                </p>
+                            <?php else: ?>
+                                <p>Ingressi residui: <?= (int) $abbonamentoAttivo['ingressi_residui'] ?></p>
+                            <?php endif; ?>
+                        </article>
+                    <?php endforeach; ?>
                 </div>
-
-                <?php if ($erroreAbbonamento): ?>
-                    <p>Le informazioni dell’abbonamento non sono disponibili. Riprova più tardi.</p>
-                <?php elseif ($abbonamentoAttivo === null): ?>
-                    <p>Non hai un abbonamento attivo.</p>
-                <?php else: ?>
-                    <?php
-                    $categorieAbbonamento = [
-                        'SINGOLO' => 'Ingresso singolo',
-                        'PACCHETTO' => 'Pacchetto ingressi',
-                        'TEMPO' => 'Abbonamento a tempo',
-                    ];
-                    $serviziDisponibili = [];
-                    foreach ($abbonamentoAttivo['servizi_inclusi'] ?? [] as $servizio) {
-                        $serviziDisponibili[] = TipoAbbonamentoService::SERVIZI[$servizio] ?? $servizio;
-                    }
-                    ?>
-                    <p><strong><?= htmlspecialchars((string) $abbonamentoAttivo['nome_acquistato'], ENT_QUOTES, 'UTF-8') ?></strong></p>
-                    <p>Tipo: <?= htmlspecialchars($categorieAbbonamento[$abbonamentoAttivo['categoria_acquistata']] ?? 'Non specificato', ENT_QUOTES, 'UTF-8') ?></p>
-                    <p>Servizi inclusi: <?= htmlspecialchars(implode(', ', $serviziDisponibili), ENT_QUOTES, 'UTF-8') ?></p>
-                    <?php if ($abbonamentoAttivo['data_scadenza'] !== null): ?>
-                        <p>Scadenza:
-                            <time datetime="<?= htmlspecialchars($abbonamentoAttivo['data_scadenza'], ENT_QUOTES, 'UTF-8') ?>">
-                                <?= (new DateTimeImmutable($abbonamentoAttivo['data_scadenza']))->format('d/m/Y') ?>
-                            </time>
-                        </p>
-                    <?php else: ?>
-                        <p>Ingressi residui: <?= (int) $abbonamentoAttivo['ingressi_residui'] ?></p>
-                    <?php endif; ?>
-                <?php endif; ?>
-            </div>
+            <?php endif; ?>
         </section>
 
         <?php if ($mostraCertificato): ?>

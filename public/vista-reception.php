@@ -47,7 +47,7 @@ if (!$autorizzazione->haAccessoA(['RECEPTION', 'GESTORE'])) {
         </header>
 
         <nav class="card-grid" aria-label="Funzioni della reception">
-            <a class="feature-card dashboard-card dashboard-card-primary" href="ricerca-iscritto.php">
+            <a class="feature-card dashboard-card" href="ricerca-iscritto.php">
                 <h2>Cerca iscritto</h2>
                 <p>Cerca per nome, cognome o codice iscritto.</p>
                 <span class="dashboard-card-arrow" aria-hidden="true">&rarr;</span>

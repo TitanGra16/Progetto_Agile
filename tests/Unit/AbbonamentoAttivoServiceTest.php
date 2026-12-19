@@ -8,45 +8,45 @@ use PHPUnit\Framework\TestCase;
 
 final class AbbonamentoAttivoServiceTest extends TestCase
 {
-    public function testCercaLAbbonamentoNellaDataIndicata(): void
+    public function testElencaPiuAbbonamentiNellaDataIndicata(): void
     {
         $repository = $this->createMock(AbbonamentoRepository::class);
-        $abbonamento = [
-            'id' => 4,
-            'utente_id' => 12,
-            'categoria_acquistata' => 'PACCHETTO',
-            'ingressi_residui' => 6,
+        $abbonamenti = [
+            ['id' => 4, 'utente_id' => 12, 'categoria_acquistata' => 'PACCHETTO', 'ingressi_residui' => 6],
+            ['id' => 5, 'utente_id' => 12, 'categoria_acquistata' => 'TEMPO', 'data_scadenza' => '2027-01-03'],
         ];
         $repository->expects(self::once())
-            ->method('trovaAttivo')
+            ->method('elencaAttivi')
             ->with(12, '2026-12-03')
-            ->willReturn($abbonamento);
+            ->willReturn($abbonamenti);
 
-        $risultato = (new AbbonamentoAttivoService($repository))->trovaPerUtente(
+        $risultato = (new AbbonamentoAttivoService($repository))->elencaPerUtente(
             12,
             new DateTimeImmutable('2026-12-03')
         );
 
-        self::assertSame($abbonamento, $risultato);
+        self::assertSame($abbonamenti, $risultato);
     }
 
-    public function testRestituisceNullPerUnUtenteNonValido(): void
+    public function testRestituisceElencoVuotoPerUnUtenteNonValido(): void
     {
         $repository = $this->createMock(AbbonamentoRepository::class);
-        $repository->expects(self::never())->method('trovaAttivo');
+        $repository->expects(self::never())->method('elencaAttivi');
 
-        self::assertNull(
-            (new AbbonamentoAttivoService($repository))->trovaPerUtente(0)
+        self::assertSame(
+            [],
+            (new AbbonamentoAttivoService($repository))->elencaPerUtente(0)
         );
     }
 
-    public function testRestituisceNullSeNonEsisteUnAbbonamentoAttivo(): void
+    public function testRestituisceElencoVuotoSeNonEsistonoAbbonamentiAttivi(): void
     {
-        $repository = $this->createMock(AbbonamentoRepository::class);
-        $repository->method('trovaAttivo')->willReturn(null);
+        $repository = $this->createStub(AbbonamentoRepository::class);
+        $repository->method('elencaAttivi')->willReturn([]);
 
-        self::assertNull(
-            (new AbbonamentoAttivoService($repository))->trovaPerUtente(
+        self::assertSame(
+            [],
+            (new AbbonamentoAttivoService($repository))->elencaPerUtente(
                 12,
                 new DateTimeImmutable('2026-12-03')
             )
@@ -55,7 +55,7 @@ final class AbbonamentoAttivoServiceTest extends TestCase
 
     public function testMantieneIDatiNecessariAllaVisualizzazione(): void
     {
-        $repository = $this->createMock(AbbonamentoRepository::class);
+        $repository = $this->createStub(AbbonamentoRepository::class);
         $abbonamento = [
             'id' => 8,
             'utente_id' => 12,
@@ -65,16 +65,16 @@ final class AbbonamentoAttivoServiceTest extends TestCase
             'data_scadenza' => '2027-01-03',
             'ingressi_residui' => null,
         ];
-        $repository->method('trovaAttivo')->willReturn($abbonamento);
+        $repository->method('elencaAttivi')->willReturn([$abbonamento]);
 
-        $risultato = (new AbbonamentoAttivoService($repository))->trovaPerUtente(
+        $risultato = (new AbbonamentoAttivoService($repository))->elencaPerUtente(
             12,
             new DateTimeImmutable('2026-12-03')
         );
 
-        self::assertSame('Mensile completo', $risultato['nome_acquistato']);
-        self::assertSame(['SALA_PESI', 'PISCINA', 'CORSI'], $risultato['servizi_inclusi']);
-        self::assertSame('2027-01-03', $risultato['data_scadenza']);
-        self::assertNull($risultato['ingressi_residui']);
+        self::assertSame('Mensile completo', $risultato[0]['nome_acquistato']);
+        self::assertSame(['SALA_PESI', 'PISCINA', 'CORSI'], $risultato[0]['servizi_inclusi']);
+        self::assertSame('2027-01-03', $risultato[0]['data_scadenza']);
+        self::assertNull($risultato[0]['ingressi_residui']);
     }
 }

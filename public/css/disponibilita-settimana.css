@@ -1,0 +1,272 @@
+.weekly-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+
+.weekly-heading .panel-description {
+    max-width: 46rem;
+    margin-bottom: 0;
+}
+
+.weekly-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid #3c825d;
+    border-radius: 9px;
+    background: #193b2b;
+    color: #b7f1cf;
+    font-size: .875rem;
+    white-space: nowrap;
+}
+
+.weekly-help,
+.weekly-summary,
+.weekly-status {
+    color: var(--muted);
+    font-size: .875rem;
+    line-height: 1.5;
+}
+
+.weekly-help {
+    margin: 18px 0 12px;
+}
+
+.weekly-scroll {
+    max-height: min(65vh, 620px);
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+    scroll-padding-top: 48px;
+    scroll-padding-left: 64px;
+}
+
+.weekly-table {
+    width: 100%;
+    min-width: 680px;
+    border-spacing: 3px 2px;
+    table-layout: fixed;
+    text-align: center;
+}
+
+.weekly-table th:first-child {
+    width: 62px;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--bg);
+}
+
+.weekly-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 44px;
+    background: #24272b;
+    font-size: .8rem;
+}
+
+.weekly-table thead th:first-child {
+    z-index: 4;
+    background: #24272b;
+}
+
+.weekly-table tbody th {
+    color: var(--muted);
+    font-size: .75rem;
+    font-weight: 400;
+}
+
+.weekly-table td {
+    padding: 0;
+}
+
+.weekly-cell {
+    display: block;
+    width: 100%;
+    min-height: 28px;
+    padding: 0;
+    border: 1px solid #33373d;
+    border-radius: 5px;
+    background: #1c2025;
+    color: #c9f8db;
+    font: inherit;
+    font-size: .875rem;
+    line-height: 26px;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+button.weekly-cell {
+    cursor: crosshair;
+}
+
+button.weekly-cell:hover {
+    border-color: #9da2a9;
+}
+
+.weekly-cell.is-selected {
+    border-color: #3b9c68;
+    background: #216743;
+}
+
+.weekly-cell.is-selected::after {
+    content: '✓';
+}
+
+.weekly-cell:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.weekly-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.weekly-status {
+    flex: 1;
+    min-width: 180px;
+    margin: 0;
+}
+
+.weekly-actions .button {
+    border-radius: 10px;
+}
+
+.weekly-actions button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.availability-overview-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 24px 0;
+}
+
+.availability-overview-heading p,
+.availability-overview-person p {
+    margin: 0;
+    color: var(--muted);
+    font-size: .875rem;
+    line-height: 1.5;
+}
+
+.availability-overview-list {
+    display: grid;
+    gap: 14px;
+}
+
+.availability-overview-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 22px;
+    border-radius: 16px;
+}
+
+.availability-overview-person {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.availability-overview-person h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.availability-empty {
+    display: inline-block;
+    width: 100%;
+    color: var(--muted);
+    font-size: .75rem;
+}
+
+.availability-text-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+    font-size: .8125rem;
+    line-height: 1.5;
+}
+
+.availability-text-day {
+    min-width: 0;
+}
+
+.availability-text-day dt {
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.availability-text-day dd {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.availability-text-day dd span {
+    white-space: nowrap;
+}
+
+.availability-text-empty {
+    color: var(--muted);
+    font-size: .75rem;
+}
+
+@media (max-width: 760px) {
+    .availability-overview-card {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 18px;
+    }
+
+    .availability-text-week {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        row-gap: 16px;
+    }
+}
+
+@media (max-width: 440px) {
+    .availability-text-week {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .weekly-panel {
+        padding: 20px;
+    }
+
+    .weekly-cell {
+        min-height: 36px;
+        line-height: 34px;
+    }
+}

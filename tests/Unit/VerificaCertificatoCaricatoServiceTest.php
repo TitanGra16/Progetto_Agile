@@ -146,10 +146,12 @@ final class VerificaCertificatoCaricatoServiceTest extends TestCase
         $archivio->expects(self::never())
             ->method('elimina');
         $servizio = new CertificatoMedicoService($repository, $archivio);
-        self::assertSame(
-            'Impossibile approvare il certificato. Riprova più tardi.',
-            $servizio->approvaCaricato(5, $this->scadenzaFutura())
-        );
+        $this->verificaLogErroreAtteso(function () use ($servizio): void {
+            self::assertSame(
+                'Impossibile approvare il certificato. Riprova più tardi.',
+                $servizio->approvaCaricato(5, $this->scadenzaFutura())
+            );
+        });
     }
     public function testRifiutaCertificato(): void
     {
@@ -189,10 +191,12 @@ final class VerificaCertificatoCaricatoServiceTest extends TestCase
         $archivio->expects(self::never())
             ->method('elimina');
         $servizio = new CertificatoMedicoService($repository, $archivio);
-        self::assertSame(
-            'Impossibile rifiutare il certificato.',
-            $servizio->rifiutaCaricato(5)
-        );
+        $this->verificaLogErroreAtteso(function () use ($servizio): void {
+            self::assertSame(
+                'Impossibile rifiutare il certificato.',
+                $servizio->rifiutaCaricato(5)
+            );
+        });
     }
     public function testRifiutaIdentificativiNonValidi(): void
     {
@@ -211,5 +215,45 @@ final class VerificaCertificatoCaricatoServiceTest extends TestCase
             'Identificativo certificato non valido.',
             $servizio->rifiutaCaricato(-1)
         );
+    }
+
+    private function verificaLogErroreAtteso(callable $azione): void
+    {
+        // Creiamo un file temporaneo per catturare il log del test.
+        $fileLog = tempnam(sys_get_temp_dir(), 'fitslot_ue52_');
+
+        self::assertNotFalse($fileLog);
+
+        $logPrecedente = ini_get('error_log');
+
+        try {
+            // Durante questo test, il log viene scritto nel file temporaneo.
+            self::assertNotFalse(
+                ini_set('error_log', $fileLog)
+            );
+
+            $azione();
+
+            // Controlliamo che l'errore simulato sia stato registrato.
+            $contenuto = file_get_contents($fileLog);
+
+            self::assertIsString($contenuto);
+
+            self::assertStringContainsString(
+                'UE-52: Errore SQL',
+                $contenuto
+            );
+
+        } finally {
+            // Ripristiniamo la configurazione originale dei log.
+            if ($logPrecedente === false) {
+                ini_restore('error_log');
+            } else {
+                ini_set('error_log', $logPrecedente);
+            }
+
+            // Eliminiamo il file temporaneo.
+            @unlink($fileLog);
+        }
     }
 }

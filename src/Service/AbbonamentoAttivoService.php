@@ -15,20 +15,20 @@ class AbbonamentoAttivoService
     }
 
     /**
-     * Restituisce l'abbonamento utilizzabile dall'iscritto nella data indicata.
+     * Restituisce tutti gli abbonamenti utilizzabili dall'iscritto nella data indicata.
      * La verifica dei dati dell'abbonamento resta nel repository.
      *
-     * @return array<string, mixed>|null
+     * @return list<array<string, mixed>>
      */
-    public function trovaPerUtente(int $utenteId, ?DateTimeImmutable $data = null): ?array
+    public function elencaPerUtente(int $utenteId, ?DateTimeImmutable $data = null): array
     {
         if ($utenteId <= 0) {
-            return null;
+            return [];
         }
 
         $giorno = ($data ?? new DateTimeImmutable('today', new DateTimeZone('Europe/Rome')))
             ->format('Y-m-d');
 
-        return $this->repository->trovaAttivo($utenteId, $giorno);
+        return $this->repository->elencaAttivi($utenteId, $giorno);
     }
 }

@@ -189,6 +189,32 @@ final class AbbonamentoRepositoryTest extends TestCase
         );
     }
 
+    public function testElencaTuttiGliAttiviDellIscrittoConPianiDiversi(): void
+    {
+        $pacchetto = $this->creaAbbonamento(['servizi_inclusi' => ['SALA_PESI']]);
+        $mensile = $this->creaAbbonamento([
+            'nome_acquistato' => 'Mensile piscina', 'categoria_acquistata' => 'TEMPO',
+            'servizi_inclusi' => ['PISCINA'], 'durata_mesi' => 1,
+            'data_scadenza' => '2027-01-01', 'ingressi_iniziali' => null, 'ingressi_residui' => null,
+        ]);
+        $altroUtente = $this->creaUtenteAndamento();
+        $altroPiano = $this->creaAbbonamento(['utente_id' => $altroUtente]);
+        $futuro = $this->creaAbbonamento(['data_inizio' => '2027-01-01']);
+        $esaurito = $this->creaAbbonamento(['ingressi_residui' => 0]);
+        foreach ([$pacchetto, $mensile, $altroPiano, $futuro, $esaurito] as $id) {
+            $this->pagamenti->crea($id, '85.00', 'CARTA');
+        }
+        $this->creaAbbonamento(); // Senza pagamento non deve comparire.
+
+        $attivi = $this->repository->elencaAttivi($this->utenteId, '2026-12-15');
+
+        self::assertSame([$pacchetto, $mensile], array_column($attivi, 'id'));
+        self::assertSame(['SALA_PESI'], $attivi[0]['servizi_inclusi']);
+        self::assertSame(['PISCINA'], $attivi[1]['servizi_inclusi']);
+        self::assertSame([$altroPiano], array_column($this->repository->elencaAttivi($altroUtente, '2026-12-15'), 'id'));
+        self::assertSame([], $this->repository->elencaAttivi(0, '2026-12-15'));
+    }
+
     public function testErroriMysqlERollbackSonoGestitiDalChiamante(): void
     {
         $dati = $this->dati();

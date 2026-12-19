@@ -113,7 +113,13 @@ class AbbonamentoRepository
      */
     public function trovaAttivo(int $utenteId, string $data): ?array
     {
-        $riga = $this->connessione->execute_query(
+        return $this->elencaAttivi($utenteId, $data)[0] ?? null;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function elencaAttivi(int $utenteId, string $data): array
+    {
+        $risultato = $this->connessione->execute_query(
             "SELECT a.* FROM abbonamenti a
              INNER JOIN pagamenti p ON p.abbonamento_id = a.id
              WHERE a.utente_id = ? AND a.stato = 'CONFERMATO' AND a.data_inizio <= ?
@@ -121,11 +127,16 @@ class AbbonamentoRepository
                    (a.categoria_acquistata = 'TEMPO' AND a.data_scadenza > ?)
                    OR (a.categoria_acquistata IN ('SINGOLO', 'PACCHETTO') AND a.ingressi_residui > 0)
                )
-             ORDER BY a.data_inizio, a.id LIMIT 1",
+             ORDER BY a.data_inizio, a.id",
             [$utenteId, $data, $data]
-        )->fetch_assoc();
+        );
 
-        return $riga === null ? null : $this->normalizzaRiga($riga);
+        $abbonamenti = [];
+        foreach ($risultato as $riga) {
+            $abbonamenti[] = $this->normalizzaRiga($riga);
+        }
+
+        return $abbonamenti;
     }
 
     /**

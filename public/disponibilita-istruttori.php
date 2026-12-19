@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;
+use Ladythelemons\Fitslot\Repository\AssegnazioneIstruttoriRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\DisponibilitaIstruttoreService;
 use Ladythelemons\Fitslot\Service\SessioneService;
@@ -22,9 +23,13 @@ if (!$autorizzazione->haAccessoA(['GESTORE'])) {
     exit('Accesso non autorizzato.');
 }
 
+header('Cache-Control: no-store');
 $servizio = new DisponibilitaIstruttoreService(new DisponibilitaIstruttoreRepository());
-$disponibilita = $servizio->elencaTutte();
-$giorni = DisponibilitaIstruttoreService::GIORNI;
+$istruttori = (new AssegnazioneIstruttoriRepository())->elencaIstruttori();
+$disponibilitaPerIstruttore = [];
+foreach ($servizio->elencaTutte() as $fascia) {
+    $disponibilitaPerIstruttore[$fascia['account_id']][] = $fascia;
+}
 ?>
 <!DOCTYPE html>
 <html lang="it">
@@ -34,6 +39,9 @@ $giorni = DisponibilitaIstruttoreService::GIORNI;
     <title>Disponibilità istruttori - FitSlot</title>
     <link rel="stylesheet" href="css/portale.css">
     <link rel="stylesheet" href="css/area-iscritto.css">
+    <link rel="stylesheet" href="css/accesso.css">
+    <link rel="stylesheet" href="css/disponibilita.css">
+    <link rel="stylesheet" href="css/disponibilita-settimana.css?v=<?= filemtime(__DIR__ . '/css/disponibilita-settimana.css') ?>">
 </head>
 <body class="member-page">
     <header class="topbar">
@@ -47,40 +55,27 @@ $giorni = DisponibilitaIstruttoreService::GIORNI;
     </header>
 
     <main class="page-shell">
-        <header class="dashboard-heading">
-            <h1>Disponibilità istruttori</h1>
-            <p>Consultazione degli orari indicati dagli istruttori.</p>
+        <header class="dashboard-heading availability-heading">
+            <h1>Disponibilità <span>istruttori</span></h1>
+            <p>Tutte le disponibilità della settimana, a colpo d’occhio.</p>
         </header>
 
-        <section class="panel content-panel" aria-labelledby="elenco-disponibilita">
-            <h2 id="elenco-disponibilita">Elenco disponibilità</h2>
-            <?php if ($disponibilita === []): ?>
-                <p>Non sono ancora state inserite disponibilità.</p>
-            <?php else: ?>
-                <div class="table-scroll" role="region" aria-labelledby="elenco-disponibilita" tabindex="0">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Istruttore</th>
-                                <th scope="col">Giorno</th>
-                                <th scope="col">Orario</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($disponibilita as $fascia): ?>
-                                <tr>
-                                    <th scope="row">
-                                        <?= htmlspecialchars($fascia['nome'] . ' ' . $fascia['cognome'], ENT_QUOTES, 'UTF-8') ?>
-                                    </th>
-                                    <td><?= htmlspecialchars($giorni[$fascia['giorno_settimana']], ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><?= htmlspecialchars(substr($fascia['ora_inizio'], 0, 5) . '–' . substr($fascia['ora_fine'], 0, 5), ENT_QUOTES, 'UTF-8') ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-        </section>
+        <?php if ($istruttori === []): ?>
+            <p>Non ci sono istruttori attivi da consultare.</p>
+        <?php else: ?>
+            <div class="availability-overview-heading">
+                <p><?= count($istruttori) ?> istruttori · Tutti i giorni, 05:00–24:00 · Fasce da 30 minuti</p>
+            </div>
+            <div class="availability-overview-list">
+                <?php foreach ($istruttori as $istruttore): ?>
+                    <?php
+                    $fasceIstruttore = $disponibilitaPerIstruttore[$istruttore['account_id']] ?? [];
+                    $nomeIstruttore = $istruttore['nome'] . ' ' . $istruttore['cognome'];
+                    require __DIR__ . '/partials/settimana-istruttore-compatta.php';
+                    ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
     </main>
 </body>
 </html>
