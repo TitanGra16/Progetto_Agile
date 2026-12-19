@@ -49,6 +49,16 @@ class LezioniRepository
         $this->connessione->begin_transaction();
 
         try {
+            // Stesso ordine di blocco di CorsoRepository::aggiorna(): prima i corsi,
+            // ordinati per id. Il lock resta attivo fino all'inserimento delle lezioni.
+            $corsiBloccati = $this->connessione->execute_query(
+                'SELECT id FROM corsi ORDER BY id FOR UPDATE'
+            );
+            while ($corsiBloccati->fetch_assoc() !== null) {
+                // Consuma tutte le righe per acquisire i lock prima di leggere la ricorrenza.
+            }
+            $corsiBloccati->free();
+
             $risultato = $this->connessione->execute_query(
                 'SELECT corsi.id,
                         corsi.ora_inizio,
@@ -63,7 +73,8 @@ class LezioniRepository
                         corsi_giorni.domenica
                  FROM corsi
                  JOIN corsi_giorni ON corsi_giorni.corso_id = corsi.id
-                 ORDER BY corsi.id'
+                 ORDER BY corsi.id
+                 FOR UPDATE'
             );
 
             $corsi = [];

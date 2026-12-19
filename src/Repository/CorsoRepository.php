@@ -243,6 +243,7 @@ class CorsoRepository
         $oggi = $adesso->format('Y-m-d');
         $oraCorrente = $adesso->format('H:i:s');
         $oraInizioRichiesta = trim($dati['ora_inizio']);
+        $nuovoInizioGiaPassato = $oraInizioRichiesta <= $oraCorrente;
 
         $this->connessione->execute_query(
             'UPDATE lezioni
@@ -264,6 +265,18 @@ class CorsoRepository
                 $oraCorrente,
             ]
         );
+
+        if ($nuovoInizioGiaPassato) {
+            // La lezione odierna non può iniziare nel passato: elimina solo quella
+            // ancora da iniziare e lascia intatte quelle già iniziate.
+            $this->connessione->execute_query(
+                'DELETE FROM lezioni
+                 WHERE corso_id = ?
+                   AND data_lezione = ?
+                   AND ora_inizio > ?',
+                [$idCorso, $oggi, $oraCorrente]
+            );
+        }
 
         $giorniDaEliminare = [];
         foreach (ValidatoreCorso::GIORNI as $indice => $giorno) {

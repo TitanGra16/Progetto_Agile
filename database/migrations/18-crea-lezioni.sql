@@ -6,6 +6,7 @@ CREATE TABLE lezioni (
     ora_fine TIME NOT NULL,
     sala_id BIGINT UNSIGNED NOT NULL,
     UNIQUE KEY lezione_unica (corso_id, data_lezione),
+    KEY lezioni_per_data (data_lezione),
     CONSTRAINT fk_lezioni_corso
         FOREIGN KEY (corso_id) REFERENCES corsi(id)
         ON DELETE RESTRICT,
