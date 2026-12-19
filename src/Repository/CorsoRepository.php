@@ -8,19 +8,25 @@ use Ladythelemons\Fitslot\Config\Database;
 use Ladythelemons\Fitslot\Exception\ConflittoOrarioCorsoException;
 use Ladythelemons\Fitslot\Service\ValidatoreCorso;
 use Ladythelemons\Fitslot\DataModel\Corso;
+use DateTimeImmutable;
+use DateTimeZone;
 use mysqli;
 use Throwable;
 
 class CorsoRepository
 {
     private mysqli $connessione;
+    private ?DateTimeImmutable $istanteFisso;
 
-    public function __construct(?mysqli $connessione = null)
-    {
+    public function __construct(
+        ?mysqli $connessione = null,
+        ?DateTimeImmutable $istanteFisso = null
+    ) {
          if ($connessione === null) {
             $connessione = Database::connetti();
         }
         $this->connessione = $connessione;
+        $this->istanteFisso = $istanteFisso;
     }
 
     public function trovaSale(): array
@@ -217,12 +223,83 @@ class CorsoRepository
                 [$idCorso, ...$valoriGiorni]
             );
 
+            $this->sincronizzaLezioniFuture($idCorso, $dati);
+
             $this->connessione->commit();
             return true;
         } catch (Throwable $errore) {
             $this->connessione->rollback();
             throw $errore;
         }
+    }
+
+    /** @param array<string, mixed> $dati */
+    private function sincronizzaLezioniFuture(int $idCorso, array $dati): void
+    {
+        $adesso = ($this->istanteFisso ?? new DateTimeImmutable(
+            'now',
+            new DateTimeZone('Europe/Rome')
+        ))->setTimezone(new DateTimeZone('Europe/Rome'));
+        $oggi = $adesso->format('Y-m-d');
+        $oraCorrente = $adesso->format('H:i:s');
+        $oraInizioRichiesta = trim($dati['ora_inizio']);
+        $nuovoInizioGiaPassato = $oraInizioRichiesta <= $oraCorrente;
+
+        $this->connessione->execute_query(
+            'UPDATE lezioni
+             SET ora_inizio = ?, ora_fine = ?, sala_id = ?
+             WHERE corso_id = ?
+               AND (data_lezione > ? OR (data_lezione = ? AND ora_inizio > ?))
+               AND (data_lezione > ? OR (data_lezione = ? AND ? > ?))',
+            [
+                $oraInizioRichiesta,
+                trim($dati['ora_fine']),
+                (int) $dati['sala_id'],
+                $idCorso,
+                $oggi,
+                $oggi,
+                $oraCorrente,
+                $oggi,
+                $oggi,
+                $oraInizioRichiesta,
+                $oraCorrente,
+            ]
+        );
+
+        if ($nuovoInizioGiaPassato) {
+            // La lezione odierna non può iniziare nel passato: elimina solo quella
+            // ancora da iniziare e lascia intatte quelle già iniziate.
+            $this->connessione->execute_query(
+                'DELETE FROM lezioni
+                 WHERE corso_id = ?
+                   AND data_lezione = ?
+                   AND ora_inizio > ?',
+                [$idCorso, $oggi, $oraCorrente]
+            );
+        }
+
+        $giorniDaEliminare = [];
+        foreach (ValidatoreCorso::GIORNI as $indice => $giorno) {
+            if (!\in_array($giorno, $dati['giorni'], true)) {
+                $giorniDaEliminare[] = $indice;
+            }
+        }
+
+        if ($giorniDaEliminare === []) {
+            return;
+        }
+
+        $segnaposto = implode(
+            ', ',
+            array_fill(0, \count($giorniDaEliminare), '?')
+        );
+        $this->connessione->execute_query(
+            'DELETE FROM lezioni
+             WHERE corso_id = ?
+               AND (data_lezione > ? OR (data_lezione = ? AND ora_inizio > ?))
+               AND WEEKDAY(data_lezione) IN (' . $segnaposto . ')',
+            [$idCorso, $oggi, $oggi, $oraCorrente, ...$giorniDaEliminare]
+        );
     }
 
     private function haConflittoOrario(array $dati, ?int $idCorsoEscluso = null): bool
