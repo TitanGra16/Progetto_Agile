@@ -45,4 +45,11 @@ final class AutorizzazioneServiceTest extends TestCase
 
         self::assertFalse($servizio->haAccessoA(['ISCRITTO', 'RECEPTION', 'ISTRUTTORE', 'GESTORE']));
     }
+
+    public function testUtenteSenzaRuoloIscrittoNonAccedeAlPalinsesto(): void
+    {
+        self::assertFalse(
+            $this->servizioConRuoli(['ISTRUTTORE'])->haAccessoA(['ISCRITTO'])
+        );
+    }
 }

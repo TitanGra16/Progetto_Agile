@@ -12,15 +12,21 @@ use Ladythelemons\Fitslot\Repository\LezioniRepository;
 class LezioniService
 {
     private const SETTIMANE_VISIBILI = 8;
+    private ?DateTimeImmutable $istanteFisso;
 
-    public function __construct(private LezioniRepository $repository)
-    {
+    public function __construct(
+        private LezioniRepository $repository,
+        ?DateTimeImmutable $istanteFisso = null
+    ) {
+        $this->istanteFisso = $istanteFisso;
     }
 
     public function consultaSettimana(?DateTimeImmutable $riferimento = null): array
     {
         $fusoOrario = new DateTimeZone('Europe/Rome');
-        $oggi = new DateTimeImmutable('today', $fusoOrario);
+        $adesso = ($this->istanteFisso ?? new DateTimeImmutable('now', $fusoOrario))
+            ->setTimezone($fusoOrario);
+        $oggi = $adesso->setTime(0, 0);
         $inizioOrizzonte = $this->inizioSettimana($oggi);
         $giorniOrizzonte = self::SETTIMANE_VISIBILI * 7 - 1;
         $fineOrizzonte = $inizioOrizzonte->modify(
@@ -41,7 +47,8 @@ class LezioniService
             );
         }
 
-        $this->repository->generaIntervallo($inizioOrizzonte, $fineOrizzonte);
+        $fineGenerazione = $fineOrizzonte->setTime(23, 59, 59);
+        $this->repository->generaLezioniFuture($adesso, $fineGenerazione);
 
         $fineSettimana = $inizioSettimana->modify('+6 days');
 

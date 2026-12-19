@@ -16,11 +16,8 @@ final class LezioniServiceTest extends TestCase
     public function testGeneraOttoSettimaneEConsultaLaSettimanaRichiesta(): void
     {
         $fusoOrario = new DateTimeZone('Europe/Rome');
-        $oggi = new DateTimeImmutable('today', $fusoOrario);
-        $giorniDaLunedi = (int) $oggi->format('N') - 1;
-        $inizioOrizzonte = $oggi
-            ->modify('-' . $giorniDaLunedi . ' days')
-            ->setTime(0, 0);
+        $adesso = new DateTimeImmutable('2026-12-21 10:30:00', $fusoOrario);
+        $inizioOrizzonte = $adesso->setTime(0, 0);
         $fineOrizzonte = $inizioOrizzonte->modify('+55 days');
         $ultimaSettimana = $inizioOrizzonte->modify('+49 days');
         $inizioRichiesto = $ultimaSettimana;
@@ -43,14 +40,17 @@ final class LezioniServiceTest extends TestCase
 
         $repository = $this->createMock(LezioniRepository::class);
         $repository->expects(self::once())
-            ->method('generaIntervallo')
-            ->with(self::equalTo($inizioOrizzonte), self::equalTo($fineOrizzonte));
+            ->method('generaLezioniFuture')
+            ->with(
+                self::equalTo($adesso),
+                self::equalTo($fineOrizzonte->setTime(23, 59, 59))
+            );
         $repository->expects(self::once())
             ->method('elencaIntervallo')
             ->with(self::equalTo($inizioRichiesto), self::equalTo($fineRichiesta))
             ->willReturn($lezioni);
 
-        $service = new LezioniService($repository);
+        $service = new LezioniService($repository, $adesso);
         $risultato = $service->consultaSettimana($riferimento);
 
         self::assertEquals($inizioRichiesto, $risultato['inizio']);
@@ -64,34 +64,59 @@ final class LezioniServiceTest extends TestCase
     public function testRifiutaSettimanaPrecedenteAllaFinestra(): void
     {
         $fusoOrario = new DateTimeZone('Europe/Rome');
-        $oggi = new DateTimeImmutable('today', $fusoOrario);
-        $giorniDaLunedi = (int) $oggi->format('N') - 1;
-        $inizioCorrente = $oggi->modify('-' . $giorniDaLunedi . ' days')->setTime(0, 0);
+        $adesso = new DateTimeImmutable('2026-12-21 10:30:00', $fusoOrario);
+        $inizioCorrente = $adesso->setTime(0, 0);
         $settimanaPrecedente = $inizioCorrente->modify('-7 days');
 
         $repository = $this->createMock(LezioniRepository::class);
-        $repository->expects(self::never())->method('generaIntervallo');
+        $repository->expects(self::never())->method('generaLezioniFuture');
         $repository->expects(self::never())->method('elencaIntervallo');
 
         $this->expectException(InvalidArgumentException::class);
-        $service = new LezioniService($repository);
+        $service = new LezioniService($repository, $adesso);
         $service->consultaSettimana($settimanaPrecedente);
     }
 
     public function testRifiutaSettimanaSuccessivaAllOttava(): void
     {
         $fusoOrario = new DateTimeZone('Europe/Rome');
-        $oggi = new DateTimeImmutable('today', $fusoOrario);
-        $giorniDaLunedi = (int) $oggi->format('N') - 1;
-        $inizioCorrente = $oggi->modify('-' . $giorniDaLunedi . ' days')->setTime(0, 0);
+        $adesso = new DateTimeImmutable('2026-12-21 10:30:00', $fusoOrario);
+        $inizioCorrente = $adesso->setTime(0, 0);
         $settimanaSuccessiva = $inizioCorrente->modify('+56 days');
 
         $repository = $this->createMock(LezioniRepository::class);
-        $repository->expects(self::never())->method('generaIntervallo');
+        $repository->expects(self::never())->method('generaLezioniFuture');
         $repository->expects(self::never())->method('elencaIntervallo');
 
         $this->expectException(InvalidArgumentException::class);
-        $service = new LezioniService($repository);
+        $service = new LezioniService($repository, $adesso);
         $service->consultaSettimana($settimanaSuccessiva);
+    }
+
+    public function testConsultaTuttaLaSettimanaAncheSeUnaParteETrascorsa(): void
+    {
+        $fusoOrario = new DateTimeZone('Europe/Rome');
+        $adesso = new DateTimeImmutable('2026-12-23 15:00:00', $fusoOrario);
+        $inizioSettimana = new DateTimeImmutable('2026-12-21 00:00:00', $fusoOrario);
+        $fineSettimana = $inizioSettimana->modify('+6 days');
+
+        $repository = $this->createMock(LezioniRepository::class);
+        $repository->expects(self::once())
+            ->method('generaLezioniFuture')
+            ->with(
+                self::equalTo($adesso),
+                self::equalTo($inizioSettimana->modify('+55 days')->setTime(23, 59, 59))
+            );
+        $repository->expects(self::once())
+            ->method('elencaIntervallo')
+            ->with(self::equalTo($inizioSettimana), self::equalTo($fineSettimana))
+            ->willReturn([]);
+
+        $risultato = (new LezioniService($repository, $adesso))
+            ->consultaSettimana($inizioSettimana);
+
+        self::assertSame([], $risultato['lezioni']);
+        self::assertEquals($inizioSettimana, $risultato['inizio']);
+        self::assertEquals($fineSettimana, $risultato['fine']);
     }
 }

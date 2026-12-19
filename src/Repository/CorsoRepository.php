@@ -16,13 +16,17 @@ use Throwable;
 class CorsoRepository
 {
     private mysqli $connessione;
+    private ?DateTimeImmutable $istanteFisso;
 
-    public function __construct(?mysqli $connessione = null)
-    {
+    public function __construct(
+        ?mysqli $connessione = null,
+        ?DateTimeImmutable $istanteFisso = null
+    ) {
          if ($connessione === null) {
             $connessione = Database::connetti();
         }
         $this->connessione = $connessione;
+        $this->istanteFisso = $istanteFisso;
     }
 
     public function trovaSale(): array
@@ -232,22 +236,32 @@ class CorsoRepository
     /** @param array<string, mixed> $dati */
     private function sincronizzaLezioniFuture(int $idCorso, array $dati): void
     {
-        $dataOdierna = new DateTimeImmutable(
-            'today',
+        $adesso = ($this->istanteFisso ?? new DateTimeImmutable(
+            'now',
             new DateTimeZone('Europe/Rome')
-        );
-        $oggi = $dataOdierna->format('Y-m-d');
+        ))->setTimezone(new DateTimeZone('Europe/Rome'));
+        $oggi = $adesso->format('Y-m-d');
+        $oraCorrente = $adesso->format('H:i:s');
+        $oraInizioRichiesta = trim($dati['ora_inizio']);
 
         $this->connessione->execute_query(
             'UPDATE lezioni
              SET ora_inizio = ?, ora_fine = ?, sala_id = ?
-             WHERE corso_id = ? AND data_lezione >= ?',
+             WHERE corso_id = ?
+               AND (data_lezione > ? OR (data_lezione = ? AND ora_inizio > ?))
+               AND (data_lezione > ? OR (data_lezione = ? AND ? > ?))',
             [
-                trim($dati['ora_inizio']),
+                $oraInizioRichiesta,
                 trim($dati['ora_fine']),
                 (int) $dati['sala_id'],
                 $idCorso,
                 $oggi,
+                $oggi,
+                $oraCorrente,
+                $oggi,
+                $oggi,
+                $oraInizioRichiesta,
+                $oraCorrente,
             ]
         );
 
@@ -269,9 +283,9 @@ class CorsoRepository
         $this->connessione->execute_query(
             'DELETE FROM lezioni
              WHERE corso_id = ?
-               AND data_lezione >= ?
+               AND (data_lezione > ? OR (data_lezione = ? AND ora_inizio > ?))
                AND WEEKDAY(data_lezione) IN (' . $segnaposto . ')',
-            [$idCorso, $oggi, ...$giorniDaEliminare]
+            [$idCorso, $oggi, $oggi, $oraCorrente, ...$giorniDaEliminare]
         );
     }
 

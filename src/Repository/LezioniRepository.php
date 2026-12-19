@@ -6,6 +6,7 @@ namespace Ladythelemons\Fitslot\Repository;
 
 use Ladythelemons\Fitslot\Config\Database;
 use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use mysqli;
 use Throwable;
@@ -19,19 +20,22 @@ class LezioniRepository
         $this->connessione = $connessione ?? Database::connetti();
     }
 
-    public function generaIntervallo(
+    public function generaLezioniFuture(
         DateTimeImmutable $inizio,
         DateTimeImmutable $fine
     ): void {
-        $inizio = $inizio->setTime(0, 0);
-        $fine = $fine->setTime(0, 0);
+        $fusoOrario = new DateTimeZone('Europe/Rome');
+        $inizio = $inizio->setTimezone($fusoOrario);
+        $fine = $fine->setTimezone($fusoOrario);
 
         if ($fine < $inizio) {
             throw new InvalidArgumentException(
-                'La data iniziale deve essere precedente o uguale alla data finale.'
+                'L’inizio della generazione deve precedere o coincidere con la fine.'
             );
         }
 
+        $inizioGiorno = $inizio->setTime(0, 0);
+        $fineGiorno = $fine->setTime(0, 0);
         $giorniSettimana = [
             1 => 'lunedi',
             2 => 'martedi',
@@ -68,9 +72,27 @@ class LezioniRepository
             }
             $risultato->free();
 
+            $lezioniEsistenti = $this->connessione->execute_query(
+                'SELECT corso_id, data_lezione
+                 FROM lezioni
+                 WHERE data_lezione BETWEEN ? AND ?',
+                [
+                    $inizioGiorno->format('Y-m-d'),
+                    $fineGiorno->format('Y-m-d'),
+                ]
+            );
+            $occorrenzeEsistenti = [];
+            while (($lezione = $lezioniEsistenti->fetch_assoc()) !== null) {
+                $occorrenzeEsistenti[
+                    (int) $lezione['corso_id'] . '|' . $lezione['data_lezione']
+                ] = true;
+            }
+            $lezioniEsistenti->free();
+
+            $inserimenti = [];
             for (
-                $data = $inizio;
-                $data <= $fine;
+                $data = $inizioGiorno;
+                $data <= $fineGiorno;
                 $data = $data->modify('+1 day')
             ) {
                 $giorno = $giorniSettimana[(int) $data->format('N')];
@@ -80,20 +102,42 @@ class LezioniRepository
                         continue;
                     }
 
-                    $this->connessione->execute_query(
-                        'INSERT INTO lezioni
-                            (corso_id, data_lezione, ora_inizio, ora_fine, sala_id)
-                         VALUES (?, ?, ?, ?, ?)
-                         ON DUPLICATE KEY UPDATE id = id',
-                        [
-                            (int) $corso['id'],
-                            $data->format('Y-m-d'),
-                            $corso['ora_inizio'],
-                            $corso['ora_fine'],
-                            (int) $corso['sala_id'],
-                        ]
-                    );
+                    $dataLezione = $data->format('Y-m-d');
+                    $oraInizio = (string) $corso['ora_inizio'];
+                    if (
+                        ($dataLezione === $inizio->format('Y-m-d')
+                            && $oraInizio <= $inizio->format('H:i:s'))
+                        || ($dataLezione === $fine->format('Y-m-d')
+                            && $oraInizio > $fine->format('H:i:s'))
+                    ) {
+                        continue;
+                    }
+
+                    $chiaveOccorrenza = (int) $corso['id'] . '|' . $dataLezione;
+                    if (isset($occorrenzeEsistenti[$chiaveOccorrenza])) {
+                        continue;
+                    }
+
+                    $inserimenti[] = [
+                        (int) $corso['id'],
+                        $dataLezione,
+                        $oraInizio,
+                        (string) $corso['ora_fine'],
+                        (int) $corso['sala_id'],
+                    ];
                 }
+            }
+
+            foreach (array_chunk($inserimenti, 250) as $blocco) {
+                $valori = implode(', ', array_fill(0, count($blocco), '(?, ?, ?, ?, ?)'));
+                $parametri = array_merge(...$blocco);
+                $this->connessione->execute_query(
+                    'INSERT INTO lezioni
+                        (corso_id, data_lezione, ora_inizio, ora_fine, sala_id)
+                     VALUES ' . $valori . '
+                     ON DUPLICATE KEY UPDATE id = id',
+                    $parametri
+                );
             }
 
             $this->connessione->commit();
@@ -104,6 +148,10 @@ class LezioniRepository
     }
 
     /**
+     * La data, gli orari e la sala_id sono salvati sulla lezione. Nome, descrizione,
+     * tipo di corso e nome della sala provengono invece dal catalogo corrente, quindi
+     * una modifica ai relativi dati cambia anche ciò che viene mostrato per le lezioni storiche.
+     *
      * @return array<int, array{
      *     id: int,
      *     corso_id: int,
