@@ -236,12 +236,19 @@ class UtenteRepository
                 u.email
             FROM utenti u
             WHERE u.id = ?
-              AND EXISTS (
-                  SELECT 1
-                  FROM account_ruoli ar
-                  INNER JOIN ruoli r ON r.id = ar.ruolo_id
-                  WHERE ar.account_id = u.id
-                    AND r.nome = 'ISCRITTO'
+              AND (
+                  NOT EXISTS (
+                      SELECT 1
+                      FROM account a
+                      WHERE a.id = u.id
+                  )
+                  OR EXISTS (
+                      SELECT 1
+                      FROM account_ruoli ar
+                      INNER JOIN ruoli r ON r.id = ar.ruolo_id
+                      WHERE ar.account_id = u.id
+                        AND r.nome = 'ISCRITTO'
+                  )
               )
         ";
 
@@ -309,12 +316,19 @@ class UtenteRepository
                      recapito = ?,
                      email = ?
                  WHERE id = ?
-                   AND EXISTS (
-                       SELECT 1
-                       FROM account_ruoli ar
-                       INNER JOIN ruoli r ON r.id = ar.ruolo_id
-                       WHERE ar.account_id = utenti.id
-                         AND r.nome = 'ISCRITTO'
+                   AND (
+                       NOT EXISTS (
+                           SELECT 1
+                           FROM account a
+                           WHERE a.id = utenti.id
+                       )
+                       OR EXISTS (
+                           SELECT 1
+                           FROM account_ruoli ar
+                           INNER JOIN ruoli r ON r.id = ar.ruolo_id
+                           WHERE ar.account_id = utenti.id
+                             AND r.nome = 'ISCRITTO'
+                       )
                    )",
                 [
                     $dati['nome'],

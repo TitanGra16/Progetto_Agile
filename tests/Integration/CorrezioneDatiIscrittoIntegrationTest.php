@@ -498,6 +498,68 @@ final class CorrezioneDatiIscrittoIntegrationTest extends TestCase
         );
     }
 
+    public function testModificaIscrittoRegistratoSenzaAccount(): void
+    {
+        // Simuliamo la registrazione effettuata dalla Reception.
+        // Viene creata soltanto l'anagrafica, senza account.
+        self::$connessione->execute_query(
+            'INSERT INTO utenti
+             (nome, cognome, data_nascita, recapito, email)
+             VALUES (?, ?, ?, ?, ?)',
+            [
+                'Lucia',
+                'Verdi',
+                '2001-05-10',
+                '3331234567',
+                'lucia.senza.account@example.test',
+            ]
+        );
+
+        $id = (int) self::$connessione->insert_id;
+
+        // Verifichiamo che non esista un account associato.
+        $account = self::$connessione->execute_query(
+            'SELECT id FROM account WHERE id = ?',
+            [$id]
+        )->fetch_assoc();
+
+        self::assertNull($account);
+
+        // L'iscritto deve comunque essere recuperabile dalla UE-55.
+        self::assertNotNull(
+            $this->repository->trovaAnagraficaIscrittoPerId($id)
+        );
+
+        // Correggiamo i suoi dati.
+        $dati = $this->datiCorretti();
+        $dati['email'] = 'lucia.corretta@example.test';
+
+        $risultato = $this->service->correggi(
+            $id,
+            $dati
+        );
+
+        self::assertSame('ok', $risultato['esito']);
+
+        // Verifichiamo che tutti i campi siano stati aggiornati.
+        $utenteAggiornato = $this->leggiUtente($id);
+
+        foreach ($dati as $campo => $valore) {
+            self::assertSame(
+                $valore,
+                $utenteAggiornato[$campo]
+            );
+        }
+
+        // La correzione non deve creare automaticamente un account.
+        $accountDopo = self::$connessione->execute_query(
+            'SELECT id FROM account WHERE id = ?',
+            [$id]
+        )->fetch_assoc();
+
+        self::assertNull($accountDopo);
+    }
+
     private function datiCorretti(): array
     {
         return [
