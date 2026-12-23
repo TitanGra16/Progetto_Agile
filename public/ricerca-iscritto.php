@@ -121,6 +121,10 @@ $pagina = (new RicercaIscrittoController())->gestisciRichiesta($_SERVER['REQUEST
                                         Gestisci certificato <span aria-hidden="true">&rarr;</span>
                                     </a>
                                 <?php endif; ?>
+                                <a class="button secondary member-action"
+                                   href="modifica-iscritto.php?utente_id=<?= $idUtente ?>">
+                                    Modifica dati <span aria-hidden="true">&rarr;</span>
+                                </a>
                             </header>
 
                             <dl class="record-details">
