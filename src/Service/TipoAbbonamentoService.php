@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Ladythelemons\Fitslot\Service;
 
 use Ladythelemons\Fitslot\Repository\TipoAbbonamentoRepository;
+/**
+ * Gestisce la consultazione, validazione, creazione e modifica dei tipi di abbonamento.
+ */
 class TipoAbbonamentoService
 {
     public const SERVIZI = [
@@ -14,11 +17,20 @@ class TipoAbbonamentoService
     ];
 
     private const SCONTO_STUDENTI = 20;
+    /**
+     * Inizializza il servizio con il repository dei tipi di abbonamento.
+     *
+     * @param TipoAbbonamentoRepository $repository Repository dei tipi di abbonamento.
+     */
     public function __construct(private TipoAbbonamentoRepository $repository)
     {
     }
 
-    /** @return list<array<string,mixed>> */
+    /**
+     * Restituisce tutti i tipi di abbonamento arricchiti con il prezzo studenti.
+     *
+     * @return array Elenco dei tipi di abbonamento.
+     */
     public function elenca(): array
     {
         $piani = [];
@@ -29,7 +41,12 @@ class TipoAbbonamentoService
         return $piani;
     }
 
-    /** @return array<string,mixed>|null */
+    /**
+     * Trova un tipo di abbonamento tramite il suo ID.
+     *
+     * @param int $id ID del tipo di abbonamento.
+     * @return ?array Dati del tipo di abbonamento oppure null se non trovato.
+     */
     public function trovaPerId(int $id): ?array
     {
         $riga = $this->repository->trovaPerId($id);
@@ -37,6 +54,12 @@ class TipoAbbonamentoService
         return $riga === null ? null : $this->aggiungiPrezzoStudenti($riga);
     }
 
+    /**
+     * Valida e crea un nuovo tipo di abbonamento.
+     *
+     * @param array $input Dati inviati dal modulo.
+     * @return array Esito dell'operazione, messaggio, errori e ID creato.
+     */
     public function crea(array $input): array
     {
         $verifica = $this->valida($input);
@@ -49,6 +72,13 @@ class TipoAbbonamentoService
         return ['esito' => 'ok', 'messaggio' => 'Tipo di abbonamento creato.', 'errori' => [], 'id' => $id];
     }
 
+    /**
+     * Valida e aggiorna un tipo di abbonamento esistente.
+     *
+     * @param int $id ID del tipo di abbonamento da aggiornare.
+     * @param array $input Nuovi dati inviati dal modulo.
+     * @return array Esito dell'operazione, messaggio, errori e ID aggiornato.
+     */
     public function aggiorna(int $id, array $input): array
     {
         $esistente = $id > 0 ? $this->repository->trovaPerId($id) : null;
@@ -63,7 +93,12 @@ class TipoAbbonamentoService
         return ['esito' => 'ok', 'messaggio' => 'Tipo di abbonamento aggiornato.', 'errori' => [], 'id' => $id];
     }
 
-    /** Restituisce i dati del modulo e gli eventuali errori. */
+    /**
+     * Valida e normalizza i dati del modulo di un tipo di abbonamento.
+     *
+     * @param array $input Dati grezzi del modulo.
+     * @return array Array con i dati normalizzati e gli eventuali errori.
+     */
     public function valida(array $input): array
     {
         $errori = [];
@@ -150,6 +185,14 @@ class TipoAbbonamentoService
         ];
     }
 
+    /**
+     * Calcola il prezzo scontato per studenti a partire dal prezzo base.
+     *
+     * @param string $prezzo Prezzo base formattato.
+     * @param int $scontoPercentuale Percentuale di sconto consentita.
+     * @return string Prezzo scontato formattato con due decimali.
+     * @throws \InvalidArgumentException Se il prezzo o lo sconto non sono validi.
+     */
     public static function calcolaPrezzoStudente(string $prezzo, int $scontoPercentuale): string
     {
         $centesimi = self::prezzoInCentesimi($prezzo);
@@ -161,6 +204,12 @@ class TipoAbbonamentoService
         return self::formattaPrezzo($ridotto);
     }
 
+    /**
+     * Aggiunge il campo del prezzo studenti ai dati di un piano.
+     *
+     * @param array $riga Record del tipo di abbonamento.
+     * @return array Record aggiornato con la chiave prezzo_studenti.
+     */
     private function aggiungiPrezzoStudenti(array $riga): array
     {
         $sconto = $riga['sconto_studenti_percentuale'];
@@ -170,11 +219,25 @@ class TipoAbbonamentoService
         return $riga;
     }
 
+    /**
+     * Converte un valore scalare in stringa rimuovendo gli spazi esterni.
+     *
+     * @param mixed $valore Valore in ingresso.
+     * @return string Testo normalizzato oppure stringa vuota.
+     */
     private static function testo(mixed $valore): string
     {
         return is_string($valore) || is_int($valore) ? trim((string) $valore) : '';
     }
 
+    /**
+     * Converte una stringa numerica in intero se compresa nell'intervallo indicato.
+     *
+     * @param string $testo Valore testuale da convertire.
+     * @param int $minimo Valore minimo consentito.
+     * @param int $massimo Valore massimo consentito.
+     * @return ?int Intero valido oppure null.
+     */
     private static function interoTra(string $testo, int $minimo, int $massimo): ?int
     {
         if (!ctype_digit($testo)) {
@@ -185,6 +248,12 @@ class TipoAbbonamentoService
         return $numero >= $minimo && $numero <= $massimo ? $numero : null;
     }
 
+    /**
+     * Converte una stringa di prezzo positivo in centesimi.
+     *
+     * @param string $prezzo Prezzo in ingresso.
+     * @return ?int Importo in centesimi oppure null se non valido.
+     */
     private static function prezzoInCentesimi(string $prezzo): ?int
     {
         $prezzo = str_replace(',', '.', trim($prezzo));
@@ -195,11 +264,23 @@ class TipoAbbonamentoService
         return $centesimi > 0 ? $centesimi : null;
     }
 
+    /**
+     * Formatta un importo espresso in centesimi come stringa decimale.
+     *
+     * @param int $centesimi Importo in centesimi.
+     * @return string Importo formattato con due decimali.
+     */
     private static function formattaPrezzo(int $centesimi): string
     {
         return number_format($centesimi / 100, 2, '.', '');
     }
 
+    /**
+     * Costruisce una risposta di errore standard per la validazione.
+     *
+     * @param array $errori Elenco degli errori riscontrati.
+     * @return array Risposta formattata con esito di errore.
+     */
     private function errore(array $errori): array
     {
         return ['esito' => 'errore', 'messaggio' => 'Controlla i dati inseriti.', 'errori' => $errori, 'id' => null];

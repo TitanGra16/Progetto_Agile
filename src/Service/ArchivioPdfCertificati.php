@@ -6,12 +6,20 @@ namespace Ladythelemons\Fitslot\Service;
 
 use finfo;
 
+/**
+ * Gestisce il salvataggio, il recupero e l'eliminazione dei PDF dei certificati medici.
+ */
 class ArchivioPdfCertificati
 {
     public const DIMENSIONE_MASSIMA = 5_000_000;
     private const CARTELLA = __DIR__ . '/../../storage/certificati-medici';
 
-    /** @param array<string, mixed> $file Da $_FILES['certificato_pdf']. */
+    /**
+     * Valida e salva nell'archivio un file PDF caricato tramite modulo.
+     *
+     * @param array $file Dati del file caricato (da $_FILES).
+     * @return ?string Nome generato del file salvato oppure null se il file non è valido o il salvataggio fallisce.
+     */
     public function salva(array $file): ?string
     {
         $temporaneo = $file['tmp_name'] ?? null;
@@ -50,6 +58,12 @@ class ArchivioPdfCertificati
         return $nomeSalvato;
     }
 
+    /**
+     * Restituisce il percorso assoluto di un PDF salvato, se valido ed esistente.
+     *
+     * @param ?string $nomeFile Nome del file salvato in archivio.
+     * @return ?string Percorso completo del file oppure null se non valido o assente.
+     */
     public function percorso(?string $nomeFile): ?string
     {
         if ($nomeFile === null || !preg_match('/\A[a-f0-9]{32}\.pdf\z/', $nomeFile)) {
@@ -61,6 +75,11 @@ class ArchivioPdfCertificati
         return is_file($percorso) && !is_link($percorso) ? $percorso : null;
     }
 
+    /**
+     * Elimina un file PDF dall'archivio se presente.
+     *
+     * @param string $nomeFile Nome del file da rimuovere.
+     */
     public function elimina(string $nomeFile): void
     {
         $percorso = $this->percorso($nomeFile);

@@ -9,17 +9,28 @@ use mysqli;
 use DomainException;
 use Throwable;
 
+/**
+ * Gestisce la persistenza delle fasce settimanali di disponibilità degli istruttori.
+ */
 class DisponibilitaIstruttoreRepository
 {
     private mysqli $connessione;
 
+    /**
+     * Inizializza il repository con una connessione esistente o ne apre una nuova.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
     }
 
     /**
-     * @return list<array{id: int, account_id: int, giorno_settimana: int, ora_inizio: string, ora_fine: string}>
+     * Recupera tutte le fasce di disponibilità settimanali di un istruttore.
+     *
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @return array Elenco delle fasce ordinate per giorno e ora di inizio.
      */
     public function trovaPerAccount(int $accountId): array
     {
@@ -49,12 +60,27 @@ class DisponibilitaIstruttoreRepository
         return $disponibilita;
     }
 
+    /**
+     * Calcola l'impronta SHA-256 delle fasce per il controllo delle modifiche concorrenti.
+     *
+     * @param array $fasce Elenco delle fasce di disponibilità.
+     * @return string Hash SHA-256 che rappresenta la versione corrente.
+     * @throws \JsonException Se la codifica JSON fallisce.
+     */
     public static function versione(array $fasce): string
     {
         return hash('sha256', json_encode($fasce, JSON_THROW_ON_ERROR));
     }
 
-    /** Sostituisce solo la settimana dell'account indicato, in una transazione. */
+    /**
+     * Sostituisce l'intera settimana di disponibilità dell'account indicato in una transazione.
+     *
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @param array $fasce Nuove fasce di disponibilità da salvare.
+     * @param string $versione Versione attesa per verificare che non ci siano modifiche concorrenti.
+     * @throws DomainException Se l'account non esiste o la disponibilità è stata modificata altrove.
+     * @throws Throwable Se si verifica un errore durante la transazione.
+     */
     public function sostituisciSettimana(int $accountId, array $fasce, string $versione): void
     {
         $this->connessione->begin_transaction();
@@ -84,7 +110,9 @@ class DisponibilitaIstruttoreRepository
     /**
      * Restituisce una disponibilità solo se appartiene all'account indicato.
      *
-     * @return array{id: int, account_id: int, giorno_settimana: int, ora_inizio: string, ora_fine: string}|null
+     * @param int $id Identificativo della fascia di disponibilità.
+     * @param int $accountId Identificativo dell'account proprietario.
+     * @return ?array Dati della fascia o null se non trovata.
      */
     public function trovaPerId(int $id, int $accountId): ?array
     {
@@ -112,7 +140,9 @@ class DisponibilitaIstruttoreRepository
     }
 
     /**
-     * @return list<array{id: int, account_id: int, nome: string, cognome: string, giorno_settimana: int, ora_inizio: string, ora_fine: string}>
+     * Recupera tutte le disponibilità di tutti gli istruttori con nome e cognome.
+     *
+     * @return array Elenco completo delle disponibilità ordinate per istruttore, giorno e orario.
      */
     public function trovaTutte(): array
     {
@@ -149,6 +179,15 @@ class DisponibilitaIstruttoreRepository
         return $disponibilita;
     }
 
+    /**
+     * Inserisce una nuova fascia di disponibilità per un istruttore.
+     *
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @param int $giornoSettimana Numero del giorno della settimana.
+     * @param string $oraInizio Ora di inizio della fascia.
+     * @param string $oraFine Ora di fine della fascia.
+     * @return int Identificativo della fascia inserita.
+     */
     public function salva(
         int $accountId,
         int $giornoSettimana,
@@ -167,6 +206,15 @@ class DisponibilitaIstruttoreRepository
         return (int) $this->connessione->insert_id;
     }
 
+    /**
+     * Aggiorna una fascia di disponibilità appartenente all'account indicato.
+     *
+     * @param int $id Identificativo della fascia da modificare.
+     * @param int $accountId Identificativo dell'account proprietario.
+     * @param int $giornoSettimana Numero del giorno della settimana.
+     * @param string $oraInizio Nuova ora di inizio.
+     * @param string $oraFine Nuova ora di fine.
+     */
     public function aggiorna(
         int $id,
         int $accountId,
@@ -191,6 +239,12 @@ class DisponibilitaIstruttoreRepository
         $query->close();
     }
 
+    /**
+     * Elimina una fascia di disponibilità appartenente all'account indicato.
+     *
+     * @param int $id Identificativo della fascia da eliminare.
+     * @param int $accountId Identificativo dell'account proprietario.
+     */
     public function elimina(int $id, int $accountId): void
     {
         $query = $this->connessione->prepare(

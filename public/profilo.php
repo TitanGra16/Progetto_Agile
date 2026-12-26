@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina autenticata che mostra i dati personali dell'utente e, per gli iscritti, lo stato del certificato medico.
+ */
+
 use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;

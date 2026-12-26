@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata agli iscritti per consultare il palinsesto settimanale delle lezioni.
+ */
+
 use Ladythelemons\Fitslot\Repository\LezioniRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\LezioniService;

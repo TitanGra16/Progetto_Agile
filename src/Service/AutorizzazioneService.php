@@ -6,11 +6,20 @@ namespace Ladythelemons\Fitslot\Service;
 
 use Ladythelemons\Fitslot\Repository\AccountRepository;
 
+/**
+ * Servizio per controllare i ruoli e i permessi di accesso dell'utente autenticato.
+ */
 class AutorizzazioneService
 {
     private AccountRepository $accountRepository;
     private SessioneService $sessione;
 
+    /**
+     * Inizializza il servizio con il repository degli account e la gestione sessione.
+     *
+     * @param ?AccountRepository $accountRepository Repository degli account.
+     * @param ?SessioneService $sessione Servizio di gestione della sessione.
+     */
     public function __construct(
         ?AccountRepository $accountRepository = null,
         ?SessioneService $sessione = null
@@ -35,6 +44,12 @@ class AutorizzazioneService
         return $this->accountRepository->trovaRuoli($idUtente);
     }
 
+    /**
+     * Verifica se l'utente autenticato possiede un determinato ruolo.
+     *
+     * @param string $ruolo Nome del ruolo da controllare.
+     * @return bool True se l'utente ha il ruolo richiesto, false altrimenti.
+     */
     public function haRuolo(string $ruolo): bool
     {
         return in_array($ruolo, $this->getRuoliUtente(), true);

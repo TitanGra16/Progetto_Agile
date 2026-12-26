@@ -13,12 +13,25 @@ class RegistrazioneIscrittoController
 {
     private ?RegistrazioneIscrittoService $servizio;
 
+    /**
+     * Inizializza il controller con il servizio di registrazione opzionale.
+     *
+     * @param ?RegistrazioneIscrittoService $servizio Servizio per registrare un iscritto.
+     */
     public function __construct(?RegistrazioneIscrittoService $servizio = null)
     {
         $this->servizio = $servizio;
     }
 
-    /** La sessione ricorda il form e l'avviso; non rappresenta un'autenticazione. */
+    /**
+     * Gestisce il form di registrazione iscritto, inclusa la conferma di eventuali duplicati.
+     * La sessione ricorda il form e l'avviso; non rappresenta un'autenticazione.
+     *
+     * @param string $metodo Metodo HTTP della richiesta.
+     * @param array $richiesta Dati inviati dal form.
+     * @param array $sessione Dati della sessione corrente, aggiornati per riferimento.
+     * @return array Esito, messaggi, dati del form e token di sicurezza.
+     */
     public function gestisciRichiesta(string $metodo, array $richiesta, array &$sessione): array
     {
         if (!isset($sessione['token_registrazione'])) {

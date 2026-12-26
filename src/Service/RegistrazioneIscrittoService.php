@@ -17,6 +17,8 @@ class RegistrazioneIscrittoService
 
     /**
      * Crea il servizio usando il repository degli iscritti.
+     *
+     * @param UtenteRepository $archivioUtenti Repository degli utenti iscritti.
      */
     public function __construct(UtenteRepository $archivioUtenti)
     {

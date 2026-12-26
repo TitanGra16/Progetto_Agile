@@ -344,6 +344,54 @@ final class AbbonamentoRepositoryTest extends TestCase
             $this->repository->riepilogoAndamento('2026-12-01 00:00:00', '2027-01-01 00:00:00'));
     }
 
+    public function testTipoAbbonamentoCreaELeggeUnPiano(): void
+    {
+        $repo = new TipoAbbonamentoRepository(self::$connessione);
+        $dati = $this->datiTipo();
+        $id = $repo->crea($dati);
+
+        self::assertGreaterThan(0, $id);
+        $piano = $repo->trovaPerId($id);
+        self::assertNotNull($piano);
+        self::assertSame($dati, array_intersect_key($piano, $dati));
+    }
+
+    public function testTipoAbbonamentoAggiornaNomePrezzoEStato(): void
+    {
+        $repo = new TipoAbbonamentoRepository(self::$connessione);
+        $id = $repo->crea($this->datiTipo());
+        $dati = array_replace($this->datiTipo(), ['nome' => 'Piano aggiornato', 'prezzo' => '95.00', 'attivo' => 0]);
+
+        $repo->aggiorna($id, $dati);
+        $piano = $repo->trovaPerId($id);
+
+        self::assertSame('Piano aggiornato', $piano['nome']);
+        self::assertSame('95.00', $piano['prezzo']);
+        self::assertSame(0, $piano['attivo']);
+    }
+
+    public function testTipoAbbonamentoElencaIncludeIlPianoCreato(): void
+    {
+        $repo = new TipoAbbonamentoRepository(self::$connessione);
+        $id = $repo->crea($this->datiTipo());
+
+        self::assertContains($id, array_column($repo->elenca(), 'id'));
+    }
+
+    public function testTipoAbbonamentoRestituisceNullPerIdInesistente(): void
+    {
+        self::assertNull((new TipoAbbonamentoRepository(self::$connessione))->trovaPerId(999999999));
+    }
+
+    private function datiTipo(): array
+    {
+        return [
+            'nome' => 'Test ' . bin2hex(random_bytes(5)), 'categoria' => 'PACCHETTO', 'prezzo' => '85.00',
+            'ingressi_totali' => 8, 'durata_mesi' => null, 'servizi_inclusi' => ['SALA_PESI', 'CORSI'],
+            'sconto_studenti_percentuale' => 20, 'studenti_dalle' => '08:00', 'studenti_alle' => '13:30', 'attivo' => 1,
+        ];
+    }
+
     private function creaUtenteAndamento(): int
     {
         self::$connessione->execute_query(

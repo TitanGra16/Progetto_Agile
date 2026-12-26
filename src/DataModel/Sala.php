@@ -35,27 +35,47 @@ class Sala
         $this->fine_occupazione = $fine_occupazione;
     }
 
-    /** Restituisce l'identificativo della sala. */
+    /**
+     * Restituisce l'identificativo della sala.
+     *
+     * @return ?int Identificativo della sala.
+     */
     public function getId() {
         return $this->id;
     }
 
-    /** Restituisce il nome della sala. */
+    /**
+     * Restituisce il nome della sala.
+     *
+     * @return string Nome della sala.
+     */
     public function getNome() {
         return $this->nome;
     }
 
-    /** Restituisce la capienza della sala. */
+    /**
+     * Restituisce la capienza della sala.
+     *
+     * @return int Capienza della sala.
+     */
     public function getCapienza() {
         return $this->capienza;
     }
 
-    /** Restituisce l'orario di inizio occupazione della sala. */
+    /**
+     * Restituisce l'orario di inizio occupazione della sala.
+     *
+     * @return string Orario di inizio occupazione.
+     */
     public function getInizioOccupazione() {
         return $this->inizio_occupazione;
     }
 
-    /** Restituisce l'orario di fine occupazione della sala. */
+    /**
+     * Restituisce l'orario di fine occupazione della sala.
+     *
+     * @return string Orario di fine occupazione.
+     */
     public function getFineOccupazione() {
         return $this->fine_occupazione;
     }

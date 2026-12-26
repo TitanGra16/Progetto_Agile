@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata al gestore per consultare la panoramica settimanale delle disponibilità degli istruttori.
+ */
+
 use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;
 use Ladythelemons\Fitslot\Repository\AssegnazioneIstruttoriRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;

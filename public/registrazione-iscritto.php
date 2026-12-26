@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata a reception e gestore per registrare l'anagrafica di un nuovo iscritto.
+ */
+
 use Ladythelemons\Fitslot\Controller\RegistrazioneIscrittoController;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;

@@ -7,6 +7,7 @@ namespace Ladythelemons\Fitslot\Config;
 use mysqli;
 use InvalidArgumentException;
 
+/** Gestisce la configurazione e la connessione al database MySQL locale. */
 final class Database
 {
     /**

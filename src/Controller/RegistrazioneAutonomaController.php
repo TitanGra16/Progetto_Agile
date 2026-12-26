@@ -13,11 +13,18 @@ use Ladythelemons\Fitslot\Service\ServizioAttivazioneAccount;
 use Ladythelemons\Fitslot\Service\TokenCsrf;
 use Throwable;
 
+/** Gestisce la registrazione autonoma di un nuovo iscritto e l'invio del link di attivazione. */
 class RegistrazioneAutonomaController
 {
     private ?RegistrazioneIscrittoService $servizio;
     private ?ServizioAttivazioneAccount $servizioAttivazione;
 
+    /**
+     * Inizializza il controller con i servizi opzionali di registrazione e attivazione account.
+     *
+     * @param ?RegistrazioneIscrittoService $servizio Servizio per registrare l'iscritto.
+     * @param ?ServizioAttivazioneAccount $servizioAttivazione Servizio per inviare l'attivazione account.
+     */
     public function __construct(
         ?RegistrazioneIscrittoService $servizio = null,
         ?ServizioAttivazioneAccount $servizioAttivazione = null
@@ -26,6 +33,14 @@ class RegistrazioneAutonomaController
         $this->servizioAttivazione = $servizioAttivazione;
     }
 
+    /**
+     * Gestisce la registrazione autonoma controllando il token CSRF e avviando l'attivazione via email.
+     *
+     * @param string $metodo Metodo HTTP della richiesta.
+     * @param array $richiesta Dati inviati dal form di registrazione.
+     * @param array $sessione Dati della sessione corrente, aggiornati per riferimento.
+     * @return array Esito, messaggi, token CSRF, dati del form e stato dell'attivazione.
+     */
     public function gestisciRichiesta(string $metodo, array $richiesta, array &$sessione): array
     {
         $token = TokenCsrf::genera($sessione, 'token_registrazione_autonoma');

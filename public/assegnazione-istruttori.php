@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata al gestore per assegnare istruttore titolare e supplenti a un corso.
+ */
+
 use Ladythelemons\Fitslot\Repository\AssegnazioneIstruttoriRepository;
 use Ladythelemons\Fitslot\Repository\CorsoRepository;
 use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;

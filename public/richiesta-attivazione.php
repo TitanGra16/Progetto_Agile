@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina pubblica per richiedere l'invio via email del link di attivazione dell'account.
+ */
+
 use Ladythelemons\Fitslot\Repository\AccountRepository;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use Ladythelemons\Fitslot\Service\GeneratoreTokenAttivazione;

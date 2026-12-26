@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina di autenticazione con email e password per l'accesso al portale.
+ */
+
 use Ladythelemons\Fitslot\Controller\AutenticazioneController;
 use Ladythelemons\Fitslot\Service\SessioneService;
 

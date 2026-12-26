@@ -8,8 +8,17 @@ use DateTimeImmutable;
 use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 use mysqli_sql_exception;
 
+/**
+ * Servizio per validare, registrare, approvare e rifiutare i certificati medici.
+ */
 class CertificatoMedicoService
 {
+    /**
+     * Inizializza il servizio con il repository e l'archivio PDF dei certificati.
+     *
+     * @param CertificatoMedicoRepository $repository Repository dei certificati medici.
+     * @param ArchivioPdfCertificati $archivio Gestore dei file PDF dei certificati.
+     */
     public function __construct(
         private CertificatoMedicoRepository $repository,
         private ArchivioPdfCertificati $archivio
@@ -32,6 +41,13 @@ class CertificatoMedicoService
         return null;
     }
 
+    /**
+     * Determina lo stato di un certificato (ASSENTE, SCADUTO o VALIDO) rispetto alla data odierna.
+     *
+     * @param ?string $scadenza Data di scadenza in formato YYYY-MM-DD oppure null se assente.
+     * @param ?DateTimeImmutable $oggi Data di riferimento, oppure oggi se omessa.
+     * @return string Stato del certificato: ASSENTE, SCADUTO oppure VALIDO.
+     */
     public static function stato(?string $scadenza, ?DateTimeImmutable $oggi = null): string
     {
         if ($scadenza === null) {
@@ -43,6 +59,12 @@ class CertificatoMedicoService
         return $scadenza < $dataOdierna ? 'SCADUTO' : 'VALIDO';
     }
 
+    /**
+     * Recupera i dati di un iscritto insieme al suo certificato medico e allo stato attuale.
+     *
+     * @param int $utenteId Identificativo dell'utente iscritto.
+     * @return ?array Dati dell'iscritto, certificato e stato, oppure null se l'utente non esiste.
+     */
     public function caricaIscritto(int $utenteId): ?array
     {
         $utente = $this->repository->trovaUtente($utenteId);
@@ -62,6 +84,12 @@ class CertificatoMedicoService
         ];
     }
 
+    /**
+     * Restituisce il percorso del file PDF associato a un certificato per il download.
+     *
+     * @param int $certificatoId Identificativo del certificato medico.
+     * @return ?string Percorso completo del PDF oppure null se non disponibile.
+     */
     public function percorsoDownload(int $certificatoId): ?string
     {
         return $this->archivio->percorso($this->repository->trovaNomeFile($certificatoId));

@@ -8,6 +8,9 @@ use Ladythelemons\Fitslot\Config\Database;
 use Ladythelemons\Fitslot\DataModel\Utente;
 use mysqli;
 
+/**
+ * Gestisce la persistenza e la ricerca dei dati anagrafici degli utenti e degli iscritti.
+ */
 class UtenteRepository
 {
     private mysqli $connessione;
@@ -16,7 +19,8 @@ class UtenteRepository
     /**
      * Crea il repository con una connessione esistente o ne apre una nuova.
      *
-     * @param mysqli|null $connessione Connessione da riutilizzare, se disponibile.
+     * @param ?mysqli $connessione Connessione da riutilizzare, se disponibile.
+     * @param bool $gestisceTransazione Se true, il repository apre e chiude le proprie transazioni.
      */
     public function __construct(
         ?mysqli $connessione = null,
@@ -65,6 +69,9 @@ class UtenteRepository
     /**
      * Verifica se esiste un utente con gli stessi dati identificativi.
      *
+     * @param string $nome Nome dell'utente.
+     * @param string $cognome Cognome dell'utente.
+     * @param string $dataNascita Data di nascita dell'utente.
      * @return bool True se viene trovato un possibile duplicato.
      *
      * @throws \mysqli_sql_exception Se la query fallisce.
@@ -87,7 +94,10 @@ class UtenteRepository
     }
 
     /**
-     * Verifica se l'indirizzo email e gia registrato.
+     * Verifica se l'indirizzo email è già registrato.
+     *
+     * @param string $email Indirizzo email da verificare.
+     * @return bool True se l'email è già presente, false altrimenti.
      */
     public function esisteEmail(string $email): bool
     {
@@ -99,6 +109,12 @@ class UtenteRepository
         return $risultato->num_rows > 0;
     }
     
+    /**
+     * Recupera id ed email di un utente a partire dal suo indirizzo email.
+     *
+     * @param string $email Indirizzo email da cercare.
+     * @return ?array Dati trovati o null se inesistente.
+     */
     public function trovaPerEmail(string $email): ?array
     {
         $email = $this->connessione->real_escape_string($email);
@@ -112,9 +128,11 @@ class UtenteRepository
     }
     /**
      * Cerca gli utenti che corrispondono al termine di ricerca.
+     *
      * @param string $termine Termine di ricerca (nome, cognome o codice).
+     * @param bool $soloIscritti Se true, limita i risultati agli utenti con ruolo ISCRITTO.
      * @return Utente[] Array di oggetti Utente corrispondenti al termine di ricerca.
-     * 
+     *
      * @throws \mysqli_sql_exception Se la query fallisce.
      */
     public function cerca(string $termine, bool $soloIscritti = false): array {
@@ -174,9 +192,9 @@ class UtenteRepository
     }
     /**
      * Restituisce lo stato dell'iscritto associato all'ID fornito.
-     * 
+     *
      * @param int $id ID dell'iscritto.
-     * @return string|null Stato dell'iscritto o null se non trovato.
+     * @return string Stato dell'account (PENDING se non ancora presente).
      */
     public function getStatoIscritto(int $id): string
     {
@@ -195,7 +213,15 @@ class UtenteRepository
 
         return $stato;
     }
-    /** Con $blocca = true serve una transazione gia aperta sulla stessa connessione. */
+
+    /**
+     * Recupera nome, cognome, email e recapito di un utente tramite ID.
+     * Con $blocca = true serve una transazione già aperta sulla stessa connessione.
+     *
+     * @param int $id Identificativo dell'utente.
+     * @param bool $blocca Se true, acquisisce un blocco in scrittura sulla riga.
+     * @return ?array Dati dell'utente o null se non trovato.
+     */
     public function trovaPerId(int $id, bool $blocca = false): ?array
     {
         $sql = 'SELECT nome, cognome, email, recapito FROM utenti WHERE id = ? LIMIT 1';
@@ -218,9 +244,11 @@ class UtenteRepository
 
     /**
      * Recupera i dati anagrafici di un utente con ruolo ISCRITTO.
-     * Restituisce null se l'iscritto non esiste.
-     *
      * Con $blocca = true è necessaria una transazione già aperta.
+     *
+     * @param int $id Identificativo dell'iscritto.
+     * @param bool $blocca Se true, acquisisce un blocco in scrittura sulla riga.
+     * @return ?array Dati anagrafici dell'iscritto o null se non trovato.
      */
     public function trovaAnagraficaIscrittoPerId(
         int $id,
@@ -270,16 +298,11 @@ class UtenteRepository
 
     /**
      * Aggiorna i dati anagrafici di un utente con ruolo ISCRITTO.
-     *
      * I dati devono essere già stati validati dal Service.
      *
-     * @param array{
-     *     nome: string,
-     *     cognome: string,
-     *     data_nascita: string,
-     *     recapito: string,
-     *     email: string
-     * } $dati
+     * @param int $id Identificativo dell'iscritto.
+     * @param array $dati Nuovi dati anagrafici (nome, cognome, data_nascita, recapito, email).
+     * @throws \Throwable Se si verifica un errore durante la transazione.
      */
     public function aggiornaAnagraficaIscritto(int $id, array $dati): void
     {
@@ -370,6 +393,9 @@ class UtenteRepository
 
     /**
      * Aggiorna l'indirizzo email dell'utente identificato dall'ID.
+     *
+     * @param int $idUtente Identificativo dell'utente.
+     * @param string $nuovaEmail Nuovo indirizzo email.
      */
     public function aggiornaEmail(int $idUtente, string $nuovaEmail): void
     {
@@ -384,6 +410,12 @@ class UtenteRepository
         $query->close();
     }
 
+    /**
+     * Aggiorna il recapito dell'utente identificato dall'ID.
+     *
+     * @param int $idUtente Identificativo dell'utente.
+     * @param string $recapito Nuovo recapito.
+     */
     public function aggiornaRecapito(int $idUtente, string $recapito): void
     {
         $query = $this->connessione->prepare(

@@ -7,6 +7,9 @@ namespace Ladythelemons\Fitslot\Service;
 use Ladythelemons\Fitslot\Repository\SaleRepository;
 use Ladythelemons\Fitslot\DataModel\Sala;
 
+/**
+ * Servizio per validare e aggiungere nuove sale nel sistema.
+ */
 class AggiuntaSalaService
 {
     private SaleRepository $sale;

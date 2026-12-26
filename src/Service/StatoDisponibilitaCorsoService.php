@@ -10,6 +10,9 @@ use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;
 use mysqli;
 use RuntimeException;
 
+/**
+ * Verifica la disponibilità degli istruttori rispetto ai giorni e agli orari di un corso.
+ */
 class StatoDisponibilitaCorsoService
 {
     private mysqli $connessione;
@@ -24,16 +27,23 @@ class StatoDisponibilitaCorsoService
         'domenica' => [7, 'domenica'],
     ];
 
+    /**
+     * Inizializza il servizio con la connessione al database.
+     *
+     * @param ?mysqli $connessione Connessione al database opzionale.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
     }
 
     /**
-     * Restituisce lo stato di disponibilità di ogni istruttore.
+     * Restituisce lo stato di disponibilità di ogni istruttore per il corso indicato.
      *
-     * @param int[] $idsIstruttori
-     * @return array<int, array{disponibile: bool, motivo: string}>
+     * @param int $idCorso ID del corso da verificare.
+     * @param array $idsIstruttori Elenco degli ID degli istruttori.
+     * @return array Stato di disponibilità e motivo per ogni istruttore.
+     * @throws RuntimeException Se il corso non esiste o contiene un giorno non valido.
      */
     public function verifica(int $idCorso, array $idsIstruttori): array
     {
@@ -118,6 +128,15 @@ class StatoDisponibilitaCorsoService
         return $stati;
     }
 
+    /**
+     * Controlla se le fasce di disponibilità coprono l'intero orario richiesto in un giorno.
+     *
+     * @param array $fasce Fasce di disponibilità dell'istruttore.
+     * @param int $giorno Numero del giorno della settimana (1-7).
+     * @param string $inizio Ora di inizio nel formato HH:MM.
+     * @param string $fine Ora di fine nel formato HH:MM.
+     * @return bool True se l'orario è completamente coperto, false altrimenti.
+     */
     private function copreOrario(
         array $fasce,
         int $giorno,
@@ -162,6 +181,17 @@ class StatoDisponibilitaCorsoService
         return false;
     }
 
+    /**
+     * Verifica se l'istruttore ha un altro corso sovrapposto nello stesso giorno e orario.
+     *
+     * @param int $idIstruttore ID dell'account istruttore.
+     * @param int $idCorso ID del corso corrente da escludere dal controllo.
+     * @param string $giorno Nome del giorno della settimana.
+     * @param string $inizio Ora di inizio nel formato HH:MM.
+     * @param string $fine Ora di fine nel formato HH:MM.
+     * @return bool True se esiste un conflitto di orario, false altrimenti.
+     * @throws RuntimeException Se il nome del giorno non è valido.
+     */
     private function haConflitto(
         int $idIstruttore,
         int $idCorso,

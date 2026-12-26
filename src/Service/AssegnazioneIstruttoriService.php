@@ -10,6 +10,9 @@ use Ladythelemons\Fitslot\Repository\CorsoRepository;
 use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;
 use DomainException;
 
+/**
+ * Servizio per gestire l'assegnazione di istruttori titolari e supplenti ai corsi.
+ */
 class AssegnazioneIstruttoriService
 {
     private const GIORNI = [
@@ -22,6 +25,13 @@ class AssegnazioneIstruttoriService
         'domenica' => 7,
     ];
 
+    /**
+     * Inizializza il servizio con i repository delle assegnazioni, dei corsi e delle disponibilità.
+     *
+     * @param AssegnazioneIstruttoriRepository $assegnazioni Repository delle assegnazioni istruttori.
+     * @param CorsoRepository $corsi Repository dei corsi.
+     * @param DisponibilitaIstruttoreRepository $disponibilita Repository delle disponibilità degli istruttori.
+     */
     public function __construct(
         private AssegnazioneIstruttoriRepository $assegnazioni,
         private CorsoRepository $corsi,
@@ -203,6 +213,12 @@ class AssegnazioneIstruttoriService
         return $id === false ? null : $id;
     }
 
+    /**
+     * Costruisce una risposta di errore con il messaggio specificato.
+     *
+     * @param string $messaggio Messaggio descrittivo dell'errore.
+     * @return array Risposta formattata con esito di errore.
+     */
     private function errore(string $messaggio): array
     {
         return [

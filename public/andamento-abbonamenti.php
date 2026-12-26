@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata al gestore per visualizzare il report sull'andamento degli abbonamenti nel periodo.
+ */
+
 use Ladythelemons\Fitslot\Repository\AbbonamentoRepository;
 use Ladythelemons\Fitslot\Service\AndamentoAbbonamentiService;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
@@ -19,6 +23,12 @@ if (!(new AutorizzazioneService())->haRuolo('GESTORE')) {
     exit('Accesso riservato al gestore.');
 }
 
+/**
+ * Esegue l'escape HTML di una stringa per la stampa sicura nel report.
+ *
+ * @param string $valore Testo da codificare.
+ * @return string
+ */
 function escapeAndamento(string $valore): string
 {
     return htmlspecialchars($valore, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

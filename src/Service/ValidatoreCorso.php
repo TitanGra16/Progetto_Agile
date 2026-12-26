@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Ladythelemons\Fitslot\Service;
 
+/**
+ * Valida i dati necessari alla creazione o modifica di un corso.
+ */
 class ValidatoreCorso
 {
     public const TIPI_CORSO = ['NORMALE', 'SALA_PESI', 'NUOTO'];
@@ -20,11 +23,20 @@ class ValidatoreCorso
 
     private ValidatoreSala $validatoreSala;
 
+    /**
+     * Inizializza il validatore di corso e il validatore di supporto per gli orari.
+     */
     public function __construct()
     {
         $this->validatoreSala = new ValidatoreSala();
     }
 
+    /**
+     * Controlla la validità di tutti i campi di un corso.
+     *
+     * @param array $corso Dati del corso da validare.
+     * @return bool True se tutti i campi sono validi, false altrimenti.
+     */
     public function valida(array $corso): bool
     {
         if (
@@ -83,6 +95,12 @@ class ValidatoreCorso
         return count(array_unique($giorni)) === count($giorni);
     }
 
+    /**
+     * Converte un valore in intero positivo se valido.
+     *
+     * @param mixed $valore Valore da controllare.
+     * @return ?int Intero positivo oppure null se non valido.
+     */
     private function interoPositivo(mixed $valore): ?int
     {
         if (

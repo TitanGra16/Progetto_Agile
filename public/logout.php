@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Endpoint POST per chiudere la sessione utente e reindirizzare alla pagina di login.
+ */
+
 use Ladythelemons\Fitslot\Service\SessioneService;
 
 // richiesta di logout

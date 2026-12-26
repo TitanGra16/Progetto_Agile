@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Dashboard riservata agli istruttori con accesso alla gestione della disponibilità e al profilo.
+ */
+
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 

@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina personale che mostra le aree accessibili all'utente in base ai suoi ruoli.
+ */
+
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 

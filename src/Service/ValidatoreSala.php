@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Ladythelemons\Fitslot\Service;
 
+/**
+ * Valida i dati di una sala e i relativi orari di occupazione.
+ */
 class ValidatoreSala
 {
     /**
@@ -94,6 +97,12 @@ class ValidatoreSala
         return ($ore >= 0 && $ore < 24) && ($minuti >= 0 && $minuti < 60) && ($secondi >= 0 && $secondi < 60);
     }
 
+    /**
+     * Converte un orario nel formato HH:MM o HH:MM:SS in secondi dalla mezzanotte.
+     *
+     * @param string $orario Orario valido da convertire.
+     * @return int Numero totale di secondi.
+     */
     public function orarioInSecondi(string $orario): int
     {
         $parti = array_map('intval', explode(':', $orario));

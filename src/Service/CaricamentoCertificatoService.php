@@ -7,8 +7,17 @@ namespace Ladythelemons\Fitslot\Service;
 use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 use mysqli_sql_exception;
 
+/**
+ * Servizio per gestire il caricamento dei certificati medici da parte degli iscritti.
+ */
 class CaricamentoCertificatoService
 {
+    /**
+     * Inizializza il servizio con il repository e l'archivio PDF dei certificati.
+     *
+     * @param CertificatoMedicoRepository $repository Repository dei certificati medici.
+     * @param ArchivioPdfCertificati $archivio Gestore dei file PDF dei certificati.
+     */
     public function __construct(
         private CertificatoMedicoRepository $repository,
         private ArchivioPdfCertificati $archivio

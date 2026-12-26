@@ -7,11 +7,20 @@ namespace Ladythelemons\Fitslot\Service;
 use Ladythelemons\Fitslot\Repository\AccountRepository;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 
+/**
+ * Gestisce la modifica dell'email e della password di un account attivo.
+ */
 class ModificaCredenzialiService
 {
     private AccountRepository $accountRepository;
     private UtenteRepository $utenteRepository;
 
+    /**
+     * Inizializza il servizio con i repository degli account e degli utenti.
+     *
+     * @param ?AccountRepository $accountRepository Repository degli account opzionale.
+     * @param ?UtenteRepository $utenteRepository Repository degli utenti opzionale.
+     */
     public function __construct(
         ?AccountRepository $accountRepository = null,
         ?UtenteRepository $utenteRepository = null
@@ -20,6 +29,13 @@ class ModificaCredenzialiService
         $this->utenteRepository = $utenteRepository ?? new UtenteRepository();
     }
 
+    /**
+     * Verifica che l'account sia attivo e che la password attuale sia corretta.
+     *
+     * @param int $idUtente ID dell'utente.
+     * @param string $passwordAttuale Password attuale inserita dall'utente.
+     * @return bool True se la password corrisponde, false altrimenti.
+     */
     private function verificaPasswordAttuale(
         int $idUtente,
         string $passwordAttuale
@@ -40,6 +56,14 @@ class ModificaCredenzialiService
         );
     }
 
+/**
+ * Valida i dati e aggiorna l'indirizzo email dell'utente.
+ *
+ * @param int $idUtente ID dell'utente.
+ * @param string $nuovaEmail Nuovo indirizzo email.
+ * @param string $passwordAttuale Password attuale per conferma.
+ * @return array Esito dell'operazione e messaggio di risposta.
+ */
 public function modificaEmail(
     int $idUtente,
     string $nuovaEmail,
@@ -86,6 +110,15 @@ public function modificaEmail(
     ];
 }
 
+/**
+ * Valida i dati e aggiorna la password dell'account.
+ *
+ * @param int $idUtente ID dell'utente.
+ * @param string $passwordAttuale Password attuale.
+ * @param string $nuovaPassword Nuova password scelta.
+ * @param string $confermaPassword Conferma della nuova password.
+ * @return array Esito dell'operazione e messaggio di risposta.
+ */
 public function modificaPassword(
     int $idUtente,
     string $passwordAttuale,

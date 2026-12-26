@@ -9,6 +9,9 @@ use InvalidArgumentException;
 use Ladythelemons\Fitslot\Repository\AccountRepository;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 
+/**
+ * Gestisce la richiesta, la verifica del token e l'attivazione degli account.
+ */
 class ServizioAttivazioneAccount
 {
     private AccountRepository $repository;
@@ -17,6 +20,15 @@ class ServizioAttivazioneAccount
     private ?UtenteRepository $utenti;
     private ?InvioEmailAttivazione $invioEmail;
 
+    /**
+     * Inizializza il servizio con repository, generatore di token e opzioni di invio email.
+     *
+     * @param AccountRepository $repository Repository degli account.
+     * @param GeneratoreTokenAttivazione $generatore Generatore dei token di attivazione.
+     * @param int $oreValidita Durata di validità del token in ore.
+     * @param ?UtenteRepository $utenti Repository utenti opzionale.
+     * @param ?InvioEmailAttivazione $invioEmail Servizio di invio email opzionale.
+     */
     public function __construct(
         AccountRepository $repository,
         GeneratoreTokenAttivazione $generatore,
@@ -34,7 +46,9 @@ class ServizioAttivazioneAccount
     /**
      * Crea una richiesta di attivazione per un iscritto.
      *
-     * @return array{token: string, scadenza: string}
+     * @param int $idUtente ID dell'utente iscritto.
+     * @param ?DateTimeImmutable $adesso Data e ora di riferimento opzionali.
+     * @return array Token generato e data di scadenza.
      */
     public function creaRichiesta(
         int $idUtente,
@@ -55,7 +69,11 @@ class ServizioAttivazioneAccount
     }
 
     /**
-     * Restituisce l'account associato al token se il token e ancora valido.
+     * Restituisce l'account associato al token se il token è ancora valido.
+     *
+     * @param string $token Token di attivazione ricevuto.
+     * @param ?DateTimeImmutable $adesso Data e ora di riferimento opzionali.
+     * @return ?array Dati dell'account oppure null se il token non è valido o è scaduto.
      */
     public function verificaToken(
         string $token,
@@ -85,6 +103,14 @@ class ServizioAttivazioneAccount
         return $account;
     }
 
+    /**
+     * Avvia la procedura di attivazione tramite email e invia il link all'iscritto.
+     *
+     * @param string $email Indirizzo email dell'iscritto.
+     * @param ?DateTimeImmutable $adesso Data e ora di riferimento opzionali.
+     * @return array Esito dell'operazione e messaggio di risposta.
+     * @throws InvalidArgumentException Se i servizi per utenti o invio email non sono configurati.
+     */
     public function richiediPerEmail(string $email, ?DateTimeImmutable $adesso = null): array
     {
         if ($this->utenti === null || $this->invioEmail === null) {
@@ -112,6 +138,14 @@ class ServizioAttivazioneAccount
         return ['esito' => 'inviata', 'messaggio' => 'Email di attivazione inviata.'];
     }
 
+    /**
+     * Attiva l'account verificando il token e impostando la nuova password.
+     *
+     * @param string $token Token di attivazione.
+     * @param string $password Password scelta dall'utente.
+     * @param ?DateTimeImmutable $adesso Data e ora di riferimento opzionali.
+     * @return array Esito dell'operazione e messaggio di risposta.
+     */
     public function attiva(string $token, string $password, ?DateTimeImmutable $adesso = null): array
     {
         if (strlen($password) < 8) {

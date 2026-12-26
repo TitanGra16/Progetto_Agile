@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata al gestore per consultare il report degli incassi con ricevuta per periodo e piano.
+ */
+
 use Ladythelemons\Fitslot\Repository\PagamentoRepository;
 use Ladythelemons\Fitslot\Repository\TipoAbbonamentoRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
@@ -16,11 +20,23 @@ if (!(new AutorizzazioneService())->haRuolo('GESTORE')) {
     exit('Accesso riservato al gestore.');
 }
 
+/**
+ * Esegue l'escape HTML di un valore per la stampa sicura nel report incassi.
+ *
+ * @param mixed $valore Valore da formattare.
+ * @return string
+ */
 function escapeIncassi(mixed $valore): string
 {
     return htmlspecialchars(is_scalar($valore) ? (string) $valore : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/**
+ * Formatta un importo numerico in euro con separatori italiani.
+ *
+ * @param string $importo Importo in formato decimale.
+ * @return string
+ */
 function formattaEuroIncassi(string $importo): string
 {
     return number_format((float) $importo, 2, ',', '.');

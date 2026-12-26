@@ -13,11 +13,20 @@ use DateTimeZone;
 use mysqli;
 use Throwable;
 
+/**
+ * Gestisce la persistenza dei corsi, delle loro ricorrenze settimanali e la sincronizzazione delle lezioni future.
+ */
 class CorsoRepository
 {
     private mysqli $connessione;
     private ?DateTimeImmutable $istanteFisso;
 
+    /**
+     * Inizializza il repository con una connessione opzionale e un istante di riferimento per i test.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     * @param ?DateTimeImmutable $istanteFisso Istante fisso opzionale usato al posto dell'orario corrente.
+     */
     public function __construct(
         ?mysqli $connessione = null,
         ?DateTimeImmutable $istanteFisso = null
@@ -29,6 +38,11 @@ class CorsoRepository
         $this->istanteFisso = $istanteFisso;
     }
 
+    /**
+     * Restituisce l'elenco di tutte le sale ordinate per nome.
+     *
+     * @return array Elenco delle sale disponibili.
+     */
     public function trovaSale(): array
     {
         $risultato = $this->connessione->query(
@@ -52,6 +66,12 @@ class CorsoRepository
         return $sale;
     }
 
+    /**
+     * Recupera i dettagli di una sala tramite il suo ID.
+     *
+     * @param int $id Identificativo della sala.
+     * @return ?array Dati della sala o null se non trovata.
+     */
     public function trovaSala(int $id): ?array
     {
         $risultato = $this->connessione->execute_query(
@@ -76,6 +96,12 @@ class CorsoRepository
         ];
     }
 
+    /**
+     * Verifica se esiste già un corso con il nome indicato.
+     *
+     * @param string $nome Nome del corso da verificare.
+     * @return bool True se esiste già un corso con quel nome, false altrimenti.
+     */
     public function esisteCorsoConNome(string $nome): bool
     {
         $risultato = $this->connessione->execute_query(
@@ -88,6 +114,13 @@ class CorsoRepository
         return $esiste;
     }
 
+    /**
+     * Verifica se esiste un altro corso con lo stesso nome, escludendo quello indicato.
+     *
+     * @param string $nome Nome del corso da verificare.
+     * @param int $idCorso Identificativo del corso da escludere dal controllo.
+     * @return bool True se esiste un altro corso con quel nome, false altrimenti.
+     */
     public function esisteCorsoConNomeEscluso(string $nome, int $idCorso): bool
     {
         $risultato = $this->connessione->execute_query(
@@ -100,6 +133,14 @@ class CorsoRepository
         return $esiste;
     }
 
+    /**
+     * Salva un nuovo corso e i suoi giorni settimanali in una transazione.
+     *
+     * @param array $dati Dati del corso da salvare.
+     * @return int Identificativo del corso creato.
+     * @throws ConflittoOrarioCorsoException Se la sala è già occupata negli orari e giorni indicati.
+     * @throws Throwable Se si verifica un errore durante la transazione.
+     */
     public function salva(array $dati): int
     {
         $this->connessione->begin_transaction();
@@ -155,6 +196,15 @@ class CorsoRepository
         }
     }
 
+    /**
+     * Aggiorna un corso esistente, i suoi giorni e le lezioni future associate.
+     *
+     * @param int $idCorso Identificativo del corso da aggiornare.
+     * @param array $dati Nuovi dati del corso.
+     * @return bool True se il corso è stato aggiornato, false se non esiste.
+     * @throws ConflittoOrarioCorsoException Se la sala è già occupata negli orari e giorni indicati.
+     * @throws Throwable Se si verifica un errore durante la transazione.
+     */
     public function aggiorna(int $idCorso, array $dati): bool
     {
         $this->connessione->begin_transaction();
@@ -233,7 +283,12 @@ class CorsoRepository
         }
     }
 
-    /** @param array<string, mixed> $dati */
+    /**
+     * Aggiorna orari e sala delle lezioni future del corso ed elimina quelle non più previste.
+     *
+     * @param int $idCorso Identificativo del corso.
+     * @param array $dati Dati aggiornati del corso.
+     */
     private function sincronizzaLezioniFuture(int $idCorso, array $dati): void
     {
         $adesso = ($this->istanteFisso ?? new DateTimeImmutable(
@@ -302,6 +357,14 @@ class CorsoRepository
         );
     }
 
+    /**
+     * Controlla se esiste un altro corso nella stessa sala con giorni e orari sovrapposti.
+     *
+     * @param array $dati Dati del corso da controllare.
+     * @param ?int $idCorsoEscluso Eventuale ID del corso da escludere in caso di modifica.
+     * @return bool True se esiste un conflitto di orario, false altrimenti.
+     * @throws \InvalidArgumentException Se non è selezionato alcun giorno valido.
+     */
     private function haConflittoOrario(array $dati, ?int $idCorsoEscluso = null): bool
     {
         $giorniSelezionati = array_values(array_filter(
@@ -339,6 +402,12 @@ class CorsoRepository
         return $conflitto;
     }
 
+    /**
+     * Recupera un corso completo dei suoi giorni settimanali tramite ID.
+     *
+     * @param int $id Identificativo del corso.
+     * @return ?Corso Oggetto Corso trovato o null se inesistente.
+     */
     public function trovaPerId(int $id): ?Corso
     {
         $risultato = $this->connessione->execute_query(
@@ -361,6 +430,11 @@ class CorsoRepository
         return $row === null ? null : $this->creaCorsoDaRiga($row);
     }
 
+    /**
+     * Restituisce tutti i corsi ordinati per nome.
+     *
+     * @return array Elenco di oggetti Corso.
+     */
     public function trovaTutti(): array
     {
         $risultato = $this->connessione->execute_query(
@@ -384,6 +458,12 @@ class CorsoRepository
         return $corsi;
     }
 
+    /**
+     * Costruisce un oggetto Corso a partire da una riga del database.
+     *
+     * @param array $row Riga restituita dalla query su corsi e corsi_giorni.
+     * @return Corso Istanza del corso costruita.
+     */
     private function creaCorsoDaRiga(array $row): Corso
     {
         $giorni = [];
@@ -407,6 +487,12 @@ class CorsoRepository
         );
     }
 
+    /**
+     * Restituisce il nome di una sala a partire dal suo identificativo.
+     *
+     * @param int $salaId Identificativo della sala.
+     * @return ?string Nome della sala o null se non trovata.
+     */
     public function getSalaByID(int $salaId): ?string
     {
         $risultato = $this->connessione->execute_query(

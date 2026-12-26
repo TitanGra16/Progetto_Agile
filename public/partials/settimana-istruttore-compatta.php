@@ -1,4 +1,9 @@
 <?php
+
+/**
+ * Frammento HTML per la scheda compatta settimanale della disponibilità di un singolo istruttore.
+ */
+
 use Ladythelemons\Fitslot\Service\DisponibilitaIstruttoreService;
 
 /** @var array $fasceIstruttore */

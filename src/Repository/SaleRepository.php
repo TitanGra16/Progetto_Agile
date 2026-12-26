@@ -8,6 +8,9 @@ use Ladythelemons\Fitslot\Config\Database;
 use Ladythelemons\Fitslot\DataModel\Sala;
 use mysqli;
 
+/**
+ * Gestisce la persistenza delle sale della palestra.
+ */
 class SaleRepository
 {
     private mysqli $connessione;
@@ -76,9 +79,9 @@ class SaleRepository
     }
 
     /**
-     * Recupera tutte le sale ordinate per nome.
+     * Recupera tutte le sale registrate ordinate per ID.
      *
-     * @return list<Sala>
+     * @return array Elenco di oggetti Sala.
      */
     public function trovaTutte(): array
     {

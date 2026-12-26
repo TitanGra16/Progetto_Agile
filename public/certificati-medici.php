@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata a reception e gestore per cercare un iscritto e registrare o aggiornare il certificato medico.
+ */
+
 use Ladythelemons\Fitslot\Controller\CertificatoMedicoController;
 use Ladythelemons\Fitslot\Controller\RicercaIscrittoController;
 use Ladythelemons\Fitslot\DataModel\Utente;

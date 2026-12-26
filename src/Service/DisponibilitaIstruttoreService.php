@@ -7,6 +7,9 @@ namespace Ladythelemons\Fitslot\Service;
 use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;
 use DomainException;
 
+/**
+ * Servizio per gestire le fasce orarie di disponibilità settimanale degli istruttori.
+ */
 class DisponibilitaIstruttoreService
 {
     public const ORA_APERTURA = '05:00';
@@ -24,20 +27,44 @@ class DisponibilitaIstruttoreService
         7 => 'Domenica',
     ];
 
+    /**
+     * Inizializza il servizio con il repository delle disponibilità.
+     *
+     * @param DisponibilitaIstruttoreRepository $repository Repository delle disponibilità istruttori.
+     */
     public function __construct(private DisponibilitaIstruttoreRepository $repository)
     {
     }
 
+    /**
+     * Restituisce tutte le fasce di disponibilità salvate per un istruttore.
+     *
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @return array Elenco delle fasce di disponibilità dell'istruttore.
+     */
     public function elencaPerAccount(int $accountId): array
     {
         return $this->repository->trovaPerAccount($accountId);
     }
 
+    /**
+     * Restituisce le fasce di disponibilità di tutti gli istruttori.
+     *
+     * @return array Elenco completo delle disponibilità registrate.
+     */
     public function elencaTutte(): array
     {
         return $this->repository->trovaTutte();
     }
 
+    /**
+     * Valida e sostituisce l'intera settimana di disponibilità di un istruttore.
+     *
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @param mixed $fasce Elenco delle fasce orarie inviate dal client.
+     * @param mixed $versione Token di versione per evitare conflitti di salvataggio.
+     * @return array Esito dell'operazione con eventuali errori.
+     */
     public function salvaSettimana(int $accountId, mixed $fasce, mixed $versione): array
     {
         if ($accountId <= 0 || !is_array($fasce) || !array_is_list($fasce)
@@ -68,6 +95,13 @@ class DisponibilitaIstruttoreService
         return ['esito' => 'ok', 'messaggio' => 'Settimana aggiornata.', 'errori' => [], 'id' => null];
     }
 
+    /**
+     * Valida e crea una nuova fascia di disponibilità per un istruttore.
+     *
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @param array $input Dati della fascia oraria da inserire.
+     * @return array Esito dell'operazione con eventuali errori o ID creato.
+     */
     public function crea(int $accountId, array $input): array
     {
         try {
@@ -95,6 +129,14 @@ class DisponibilitaIstruttoreService
         ];
     }
 
+    /**
+     * Valida e aggiorna una fascia di disponibilità esistente.
+     *
+     * @param int $id Identificativo della fascia da modificare.
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @param array $input Nuovi dati della fascia oraria.
+     * @return array Esito dell'operazione con eventuali errori.
+     */
     public function aggiorna(int $id, int $accountId, array $input): array
     {
         try {
@@ -128,6 +170,13 @@ class DisponibilitaIstruttoreService
         ];
     }
 
+    /**
+     * Elimina una fascia di disponibilità di un istruttore.
+     *
+     * @param int $id Identificativo della fascia da eliminare.
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @return array Esito dell'operazione con eventuali errori.
+     */
     public function elimina(int $id, int $accountId): array
     {
         try {
@@ -149,8 +198,13 @@ class DisponibilitaIstruttoreService
     }
 
     /**
-     * @param list<array{id: int, account_id: int, giorno_settimana: int, ora_inizio: string, ora_fine: string}> $esistenti
-     * @return array{dati: array{giorno_settimana: int, ora_inizio: string, ora_fine: string}, errori: array<string, string>}
+     * Valida giorno, orari e assenza di sovrapposizioni per una fascia di disponibilità.
+     *
+     * @param int $accountId Identificativo dell'account istruttore.
+     * @param array $input Dati della fascia oraria da validare.
+     * @param array $esistenti Elenco delle fasce già presenti per controllare sovrapposizioni.
+     * @param ?int $idDaEscludere Eventuale ID della fascia da escludere dal controllo.
+     * @return array Array contenente i dati normalizzati e gli eventuali errori riscontrati.
      */
     public function valida(
         int $accountId,
@@ -199,6 +253,16 @@ class DisponibilitaIstruttoreService
         ];
     }
 
+    /**
+     * Controlla se una fascia oraria si sovrappone ad altre già esistenti nello stesso giorno.
+     *
+     * @param int $giorno Numero del giorno della settimana (1-7).
+     * @param string $oraInizio Orario di inizio in formato HH:MM.
+     * @param string $oraFine Orario di fine in formato HH:MM.
+     * @param array $esistenti Elenco delle fasce esistenti.
+     * @param ?int $idDaEscludere Eventuale ID della fascia da ignorare nel confronto.
+     * @return bool True se esiste una sovrapposizione, false altrimenti.
+     */
     private function sovrapposta(
         int $giorno,
         string $oraInizio,
@@ -220,6 +284,12 @@ class DisponibilitaIstruttoreService
         return false;
     }
 
+    /**
+     * Verifica che un orario sia una stringa valida a scatti di 30 minuti tra 00:00 e 24:00.
+     *
+     * @param mixed $valore Valore dell'orario da controllare.
+     * @return ?string Orario valido oppure null se il formato non è corretto.
+     */
     private function normalizzaOra(mixed $valore): ?string
     {
         if (!is_string($valore) || !preg_match('/^(?:(?:[01]\d|2[0-3]):(?:00|30)|24:00)$/D', $valore)) {
@@ -229,6 +299,12 @@ class DisponibilitaIstruttoreService
         return $valore;
     }
 
+    /**
+     * Costruisce la risposta standard di errore per le operazioni sulle disponibilità.
+     *
+     * @param array $errori Mappa degli errori riscontrati.
+     * @return array Risposta formattata con esito di errore.
+     */
     private function errore(array $errori): array
     {
         return [

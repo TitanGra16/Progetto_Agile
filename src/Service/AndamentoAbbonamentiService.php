@@ -9,12 +9,27 @@ use DateTimeZone;
 use Ladythelemons\Fitslot\Repository\AbbonamentoRepository;
 use RuntimeException;
 
+/**
+ * Servizio per calcolare il riepilogo dell'andamento degli abbonamenti in un periodo.
+ */
 class AndamentoAbbonamentiService
 {
+    /**
+     * Inizializza il servizio con il repository degli abbonamenti.
+     *
+     * @param AbbonamentoRepository $repository Repository per interrogare gli abbonamenti.
+     */
     public function __construct(private AbbonamentoRepository $repository)
     {
     }
 
+    /**
+     * Calcola i conteggi sull'andamento degli abbonamenti nell'intervallo di date richiesto.
+     *
+     * @param string $dataInizio Data iniziale del periodo in formato YYYY-MM-DD.
+     * @param string $dataFine Data finale del periodo in formato YYYY-MM-DD.
+     * @return array Risultato del calcolo con esito, errori e conteggi.
+     */
     public function calcola(string $dataInizio, string $dataFine): array
     {
         $inizio = $this->leggiData($dataInizio);
@@ -52,6 +67,12 @@ class AndamentoAbbonamentiService
         }
     }
 
+    /**
+     * Converte una stringa YYYY-MM-DD in una data valida.
+     *
+     * @param string $valore Stringa da interpretare come data.
+     * @return ?DateTimeImmutable Data valida oppure null se il formato non è corretto.
+     */
     private function leggiData(string $valore): ?DateTimeImmutable
     {
         $valore = trim($valore);

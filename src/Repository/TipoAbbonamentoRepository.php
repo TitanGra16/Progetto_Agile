@@ -7,16 +7,28 @@ namespace Ladythelemons\Fitslot\Repository;
 use Ladythelemons\Fitslot\Config\Database;
 use mysqli;
 
+/**
+ * Gestisce il catalogo delle tipologie di abbonamento.
+ */
 class TipoAbbonamentoRepository
 {
     private mysqli $connessione;
 
+    /**
+     * Inizializza il repository con una connessione esistente o ne apre una nuova.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
     }
 
-    /** @return list<array<string,mixed>> */
+    /**
+     * Restituisce tutte le tipologie di abbonamento del catalogo.
+     *
+     * @return array Elenco delle tipologie di abbonamento.
+     */
     public function elenca(): array
     {
         // Le categorie seguono l'ordine definito nella tabella.
@@ -32,7 +44,13 @@ class TipoAbbonamentoRepository
         return $righe;
     }
 
-    /** @return array<string,mixed>|null */
+    /**
+     * Recupera una tipologia di abbonamento tramite il suo ID.
+     *
+     * @param int $id Identificativo della tipologia di abbonamento.
+     * @param bool $blocca Se true, acquisisce un blocco in scrittura sulla riga.
+     * @return ?array Dati della tipologia o null se non trovata.
+     */
     public function trovaPerId(int $id, bool $blocca = false): ?array
     {
         // Il blocco impedisce modifiche al catalogo durante la transazione di acquisto.
@@ -50,7 +68,13 @@ class TipoAbbonamentoRepository
         return $this->normalizzaRiga($riga);
     }
 
-    /** @param array<string,mixed> $dati */
+    /**
+     * Crea una nuova tipologia di abbonamento nel catalogo.
+     *
+     * @param array $dati Dati della tipologia da inserire.
+     * @return int Identificativo della tipologia creata.
+     * @throws \JsonException Se la codifica dei servizi inclusi fallisce.
+     */
     public function crea(array $dati): int
     {
         $servizi = json_encode($dati['servizi_inclusi'], JSON_THROW_ON_ERROR);
@@ -70,7 +94,13 @@ class TipoAbbonamentoRepository
         return (int) $this->connessione->insert_id;
     }
 
-    /** @param array<string,mixed> $dati */
+    /**
+     * Aggiorna i dati di una tipologia di abbonamento esistente.
+     *
+     * @param int $id Identificativo della tipologia da aggiornare.
+     * @param array $dati Nuovi dati della tipologia.
+     * @throws \JsonException Se la codifica dei servizi inclusi fallisce.
+     */
     public function aggiorna(int $id, array $dati): void
     {
         $servizi = json_encode($dati['servizi_inclusi'], JSON_THROW_ON_ERROR);
@@ -89,6 +119,12 @@ class TipoAbbonamentoRepository
         );
     }
 
+    /**
+     * Normalizza i campi numerici, i servizi inclusi e gli orari della fascia studenti.
+     *
+     * @param array $riga Riga letta dal database.
+     * @return array Riga normalizzata.
+     */
     private function normalizzaRiga(array $riga): array
     {
         $campiNumerici = ['id', 'ingressi_totali', 'durata_mesi', 'sconto_studenti_percentuale', 'attivo'];

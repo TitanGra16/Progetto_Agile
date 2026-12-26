@@ -7,10 +7,18 @@ namespace Ladythelemons\Fitslot\Service;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use mysqli_sql_exception;
 
+/**
+ * Servizio per validare e aggiornare i dati anagrafici di un iscritto.
+ */
 class CorrezioneDatiIscrittoService
 {
     private ValidatoreIscritto $validatore;
 
+    /**
+     * Inizializza il servizio con il repository degli utenti e il validatore anagrafico.
+     *
+     * @param UtenteRepository $utenti Repository degli utenti.
+     */
     public function __construct(private UtenteRepository $utenti)
     {
         $this->validatore = new ValidatoreIscritto();

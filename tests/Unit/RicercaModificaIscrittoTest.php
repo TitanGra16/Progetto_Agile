@@ -2,30 +2,56 @@
 
 declare(strict_types=1);
 
+use Ladythelemons\Fitslot\DataModel\Utente;
 use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use Ladythelemons\Fitslot\Service\ModificaRecapitoService;
+use Ladythelemons\Fitslot\Service\RicercaIscrittoService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class ModificaRecapitoServiceTest extends TestCase
+/** Test unitari per ricerca iscritti e modifica del recapito telefonico. */
+final class RicercaModificaIscrittoTest extends TestCase
 {
+    public function testTrovaRisultatiPerCognome(): void
+    {
+        $repository = $this->createMock(UtenteRepository::class);
+        $repository->expects(self::once())->method('cerca')->with('Rossi', false)->willReturn([]);
+
+        $risultato = (new RicercaIscrittoService($repository))->cerca('Rossi');
+        self::assertSame([], $risultato['risultati']);
+    }
+
+    public function testSegnalaIscrittoNonTrovato(): void
+    {
+        $repository = $this->createStub(UtenteRepository::class);
+        $repository->method('cerca')->willReturn([]);
+
+        $risultato = (new RicercaIscrittoService($repository))->cerca('NomeInesistente');
+        self::assertSame('Iscritto non trovato', $risultato['messaggio']);
+    }
+
+    public function testDelegaFiltroRuoloEMantieneRicercaCompleta(): void
+    {
+        $anna = new Utente(1, 'Anna', 'Rossi', '2000-01-01', '0000000000');
+        $marco = new Utente(2, 'Marco', 'Bianchi', '2000-01-01', '0000000000');
+        $repository = $this->createMock(UtenteRepository::class);
+        $repository->expects(self::exactly(2))->method('cerca')->willReturnCallback(
+            static fn(string $termine, bool $soloIscritti): array => $soloIscritti ? [$anna] : [$anna, $marco]
+        );
+        $servizio = new RicercaIscrittoService($repository);
+
+        self::assertSame([$anna], $servizio->cerca('a', true)['risultati']);
+        self::assertSame([$anna, $marco], $servizio->cerca('a')['risultati']);
+    }
+
     #[DataProvider('recapitiValidi')]
     public function testAggiornaIlRecapitoDellUtenteIndicato(string $recapito, string $salvato): void
     {
         $repository = $this->createMock(UtenteRepository::class);
-        $repository->expects(self::once())
-            ->method('trovaPerId')
-            ->with(12)
-            ->willReturn(['recapito' => '3331234567']);
-        $repository->expects(self::once())
-            ->method('aggiornaRecapito')
-            ->with(12, $salvato);
+        $repository->expects(self::once())->method('trovaPerId')->with(12)->willReturn(['recapito' => '3331234567']);
+        $repository->expects(self::once())->method('aggiornaRecapito')->with(12, $salvato);
 
-        $risultato = (new ModificaRecapitoService($repository))->aggiorna(
-            12,
-            $recapito
-        );
-
+        $risultato = (new ModificaRecapitoService($repository))->aggiorna(12, $recapito);
         self::assertSame('successo', $risultato['esito']);
     }
 
@@ -46,7 +72,6 @@ final class ModificaRecapitoServiceTest extends TestCase
         $repository->expects(self::never())->method('aggiornaRecapito');
 
         $risultato = (new ModificaRecapitoService($repository))->aggiorna(12, $recapito);
-
         self::assertSame('errore', $risultato['esito']);
     }
 
@@ -71,9 +96,7 @@ final class ModificaRecapitoServiceTest extends TestCase
         $repository->expects(self::never())->method('trovaPerId');
         $repository->expects(self::never())->method('aggiornaRecapito');
 
-        $risultato = (new ModificaRecapitoService($repository))->aggiorna(0, '3331234567');
-
-        self::assertSame('errore', $risultato['esito']);
+        self::assertSame('errore', (new ModificaRecapitoService($repository))->aggiorna(0, '3331234567')['esito']);
     }
 
     public function testNonAggiornaUnUtenteInesistente(): void
@@ -82,8 +105,6 @@ final class ModificaRecapitoServiceTest extends TestCase
         $repository->expects(self::once())->method('trovaPerId')->with(12)->willReturn(null);
         $repository->expects(self::never())->method('aggiornaRecapito');
 
-        $risultato = (new ModificaRecapitoService($repository))->aggiorna(12, '3331234567');
-
-        self::assertSame('errore', $risultato['esito']);
+        self::assertSame('errore', (new ModificaRecapitoService($repository))->aggiorna(12, '3331234567')['esito']);
     }
 }

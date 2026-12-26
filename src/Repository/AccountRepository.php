@@ -7,15 +7,29 @@ namespace Ladythelemons\Fitslot\Repository;
 use Ladythelemons\Fitslot\Config\Database;
 use mysqli;
 
+/**
+ * Gestisce la persistenza degli account di accesso e dei relativi ruoli.
+ */
 class AccountRepository
 {
     private ?mysqli $connessione;
 
+    /**
+     * Inizializza il repository con una connessione opzionale.
+     *
+     * @param ?mysqli $connessione Connessione MySQL da riutilizzare, se fornita.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione;
     }
 
+    /**
+     * Recupera un account a partire dall'indirizzo email dell'utente associato.
+     *
+     * @param string $email Indirizzo email dell'utente.
+     * @return ?array Dati dell'account o null se non trovato.
+     */
     public function trovaPerEmail(string $email): ?array
     {
         // Usa la connessione ricevuta, oppure ne crea una nuova
@@ -44,6 +58,7 @@ class AccountRepository
     /**
      * Restituisce i ruoli assegnati a un account.
      *
+     * @param int $idAccount Identificativo dell'account.
      * @return string[] Nomi dei ruoli assegnati all'account.
      */
     public function trovaRuoli(int $idAccount): array
@@ -75,6 +90,13 @@ class AccountRepository
         return $ruoli;
     }
 
+    /**
+     * Crea o aggiorna un account in stato PENDING con token di attivazione e ruolo ISCRITTO.
+     *
+     * @param int $idUtente Identificativo dell'utente.
+     * @param string $tokenHash Hash del token di attivazione.
+     * @param string $scadenza Data e ora di scadenza del token.
+     */
     public function creaInAttesa(
         int $idUtente,
         string $tokenHash,
@@ -110,6 +132,12 @@ class AccountRepository
         }
     }
 
+    /**
+     * Cerca un account tramite l'hash del token di attivazione.
+     *
+     * @param string $tokenHash Hash del token di attivazione.
+     * @return ?array Dati dell'account o null se non trovato.
+     */
     public function trovaPerToken(string $tokenHash): ?array
     {
         $connessione = $this->connessione ?? Database::connetti();
@@ -132,6 +160,12 @@ class AccountRepository
         return $account ?: null;
     }
 
+    /**
+     * Attiva un account impostando la password e invalidando il token di attivazione.
+     *
+     * @param int $idAccount Identificativo dell'account da attivare.
+     * @param string $passwordHash Hash della nuova password.
+     */
     public function attiva(int $idAccount, string $passwordHash): void
     {
         $connessione = $this->connessione ?? Database::connetti();
@@ -154,6 +188,12 @@ class AccountRepository
         }
     }
 
+/**
+ * Recupera un account tramite il suo identificativo.
+ *
+ * @param int $idUtente Identificativo dell'account/utente.
+ * @return ?array Dati dell'account o null se non trovato.
+ */
 public function trovaPerId(int $idUtente): ?array
 {
     $connessione = $this->connessione ?? Database::connetti();
@@ -181,6 +221,12 @@ public function trovaPerId(int $idUtente): ?array
 }
 
 
+/**
+ * Aggiorna la password di un account attivo.
+ *
+ * @param int $idUtente Identificativo dell'account/utente.
+ * @param string $nuovoHash Nuovo hash della password.
+ */
 public function aggiornaPassword(
     int $idUtente,
     string $nuovoHash

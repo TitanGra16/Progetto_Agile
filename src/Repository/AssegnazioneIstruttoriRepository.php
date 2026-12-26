@@ -9,10 +9,18 @@ use DomainException;
 use mysqli;
 use Throwable;
 
+/**
+ * Gestisce l'assegnazione degli istruttori titolari e supplenti ai corsi.
+ */
 class AssegnazioneIstruttoriRepository
 {
     private mysqli $connessione;
 
+    /**
+     * Inizializza il repository con una connessione esistente o ne apre una nuova.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
@@ -20,6 +28,8 @@ class AssegnazioneIstruttoriRepository
 
     /**
      * Recupera gli account attivi con ruolo ISTRUTTORE.
+     *
+     * @return array Elenco degli istruttori attivi.
      */
     public function elencaIstruttori(): array
     {
@@ -51,6 +61,9 @@ class AssegnazioneIstruttoriRepository
 
     /**
      * Recupera il titolare e i supplenti assegnati a un corso.
+     *
+     * @param int $corsoId Identificativo del corso.
+     * @return array Elenco delle assegnazioni del corso.
      */
     public function elencaPerCorso(int $corsoId): array
     {
@@ -86,7 +99,11 @@ class AssegnazioneIstruttoriRepository
      * L'operazione è atomica: se qualcosa fallisce,
      * le assegnazioni precedenti vengono conservate.
      *
-     * @param int[] $supplentiIds
+     * @param int $corsoId Identificativo del corso.
+     * @param int $titolareId Identificativo dell'istruttore titolare.
+     * @param int[] $supplentiIds Elenco degli identificativi degli istruttori supplenti.
+     * @throws DomainException Se il corso non esiste o c'è un conflitto di orario.
+     * @throws Throwable Se si verifica un errore durante la transazione.
      */
     public function salva(
         int $corsoId,
@@ -148,7 +165,9 @@ class AssegnazioneIstruttoriRepository
      * Verifica che gli istruttori selezionati non siano già assegnati
      * ad altri corsi negli stessi giorni e negli stessi orari.
      *
-     * @param int[] $accountIds
+     * @param int $corsoId Identificativo del corso da assegnare.
+     * @param int[] $accountIds Identificativi degli istruttori da controllare.
+     * @throws DomainException Se almeno un istruttore è già occupato nello stesso giorno e orario.
      */
     private function verificaConflitti(
         int $corsoId,
