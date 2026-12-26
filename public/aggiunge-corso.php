@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata al gestore per aggiungere o modificare un corso ricorrente.
+ */
+
 use Ladythelemons\Fitslot\Controller\AggiuntaCorsoController;
 use Ladythelemons\Fitslot\Repository\CorsoRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;

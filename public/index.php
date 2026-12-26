@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina iniziale pubblica del portale FitSlot con collegamenti ad accesso, attivazione e registrazione.
+ */
+
 use Ladythelemons\Fitslot\Service\SessioneService;
 
 require_once dirname(__DIR__) . '/bootstrap.php';

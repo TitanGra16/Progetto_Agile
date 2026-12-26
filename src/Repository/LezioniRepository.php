@@ -11,15 +11,31 @@ use InvalidArgumentException;
 use mysqli;
 use Throwable;
 
+/**
+ * Gestisce la generazione e la consultazione del calendario delle lezioni.
+ */
 class LezioniRepository
 {
     private mysqli $connessione;
 
+    /**
+     * Inizializza il repository con una connessione esistente o ne apre una nuova.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
     }
 
+    /**
+     * Genera nel database le lezioni future mancanti per tutti i corsi nell'intervallo indicato.
+     *
+     * @param DateTimeImmutable $inizio Data e ora di inizio dell'intervallo.
+     * @param DateTimeImmutable $fine Data e ora di fine dell'intervallo.
+     * @throws InvalidArgumentException Se la fine precede l'inizio.
+     * @throws Throwable Se si verifica un errore durante la transazione.
+     */
     public function generaLezioniFuture(
         DateTimeImmutable $inizio,
         DateTimeImmutable $fine
@@ -159,21 +175,14 @@ class LezioniRepository
     }
 
     /**
-     * La data, gli orari e la sala_id sono salvati sulla lezione. Nome, descrizione,
-     * tipo di corso e nome della sala provengono invece dal catalogo corrente, quindi
-     * una modifica ai relativi dati cambia anche ciò che viene mostrato per le lezioni storiche.
+     * Restituisce le lezioni programmate nell'intervallo di date indicato.
+     * La data, gli orari e la sala_id sono salvati sulla lezione; nome, descrizione,
+     * tipo di corso e nome della sala provengono invece dal catalogo corrente.
      *
-     * @return array<int, array{
-     *     id: int,
-     *     corso_id: int,
-     *     data_lezione: string,
-     *     ora_inizio: string,
-     *     ora_fine: string,
-     *     corso_nome: string,
-     *     descrizione: string,
-     *     tipo_corso: string,
-     *     sala_nome: string
-     * }>
+     * @param DateTimeImmutable $inizio Data iniziale dell'intervallo.
+     * @param DateTimeImmutable $fine Data finale dell'intervallo.
+     * @return array Elenco delle lezioni ordinate per data, orario e nome del corso.
+     * @throws InvalidArgumentException Se la data finale precede quella iniziale.
      */
     public function elencaIntervallo(
         DateTimeImmutable $inizio,

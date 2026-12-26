@@ -2,6 +2,10 @@
 
 declare (strict_types=1);
 
+/**
+ * Pagina riservata al gestore per visualizzare l'elenco dei corsi e i relativi istruttori assegnati.
+ */
+
 use Ladythelemons\Fitslot\Repository\CorsoRepository;
 use Ladythelemons\Fitslot\Repository\AssegnazioneIstruttoriRepository;
 use Ladythelemons\Fitslot\DataModel\Corso;

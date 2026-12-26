@@ -7,15 +7,29 @@ namespace Ladythelemons\Fitslot\Repository;
 use Ladythelemons\Fitslot\Config\Database;
 use mysqli;
 
+/**
+ * Gestisce la persistenza dei certificati medici verificati e in attesa di verifica.
+ */
 class CertificatoMedicoRepository
 {
     private mysqli $connessione;
 
+    /**
+     * Inizializza il repository con una connessione esistente o ne apre una nuova.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
     }
 
+    /**
+     * Recupera i dati essenziali di un utente tramite il suo ID.
+     *
+     * @param int $utenteId Identificativo dell'utente.
+     * @return ?array Dati anagrafici minimi dell'utente o null se non trovato.
+     */
     public function trovaUtente(int $utenteId): ?array
     {
         $risultato = $this->connessione->execute_query(
@@ -26,7 +40,12 @@ class CertificatoMedicoRepository
         return $risultato->fetch_assoc() ?: null;
     }
 
-    /** @return array<string, mixed>|null */
+    /**
+     * Recupera il certificato medico verificato associato a un utente.
+     *
+     * @param int $utenteId Identificativo dell'utente.
+     * @return ?array Dati del certificato o null se non presente.
+     */
     public function trovaPerUtente(int $utenteId): ?array
     {
         $risultato = $this->connessione->execute_query(
@@ -38,6 +57,12 @@ class CertificatoMedicoRepository
         return $risultato->fetch_assoc() ?: null;
     }
 
+    /**
+     * Recupera il nome del file PDF di un certificato verificato.
+     *
+     * @param int $certificatoId Identificativo del certificato.
+     * @return ?string Nome del file PDF o null se non trovato.
+     */
     public function trovaNomeFile(int $certificatoId): ?string
     {
         $risultato = $this->connessione->execute_query(
@@ -48,7 +73,16 @@ class CertificatoMedicoRepository
         return $risultato->fetch_assoc()['nome_file'] ?? null;
     }
 
-    /** Salva il certificato corrente e restituisce il nome del PDF precedente. */
+    /**
+     * Salva o aggiorna il certificato verificato corrente e restituisce il nome del PDF precedente.
+     *
+     * @param int $utenteId Identificativo dell'utente.
+     * @param string $scadenza Data di scadenza del certificato.
+     * @param string $nomeFile Nome del nuovo file PDF salvato.
+     * @return ?string Nome del file PDF precedente o null se non esisteva.
+     * @throws \DomainException Se l'utente ha già un certificato in attesa di verifica.
+     * @throws \Throwable Se si verifica un errore durante la transazione.
+     */
     public function salvaOaggiorna(int $utenteId, string $scadenza, string $nomeFile): ?string
     {
         $this->connessione->begin_transaction();
@@ -87,6 +121,9 @@ class CertificatoMedicoRepository
     /**
      * UE-51: recupera il certificato caricato dall'iscritto
      * e non ancora verificato dalla Reception.
+     *
+     * @param int $utenteId Identificativo dell'utente.
+     * @return ?array Dati del certificato in attesa o null se assente.
      */
     public function trovaInAttesaPerUtente(int $utenteId): ?array
     {
@@ -103,6 +140,9 @@ class CertificatoMedicoRepository
     /**
      * UE-51: registra un nuovo certificato in attesa.
      * Non modifica i certificati già verificati.
+     *
+     * @param int $utenteId Identificativo dell'utente.
+     * @param string $nomeFile Nome del file PDF caricato.
      */
     public function salvaInAttesa(
         int $utenteId,
@@ -119,6 +159,8 @@ class CertificatoMedicoRepository
     /**
      * UE-52: restituisce tutti i certificati
      * in attesa di verifica dalla Reception.
+     *
+     * @return array Elenco dei certificati in attesa.
      */
     public function elencaInAttesa(): array
     {
@@ -140,6 +182,9 @@ class CertificatoMedicoRepository
     /**
      * UE-52: recupera il nome del PDF
      * di un certificato in attesa di verifica.
+     *
+     * @param int $certificatoId Identificativo del certificato in attesa.
+     * @return ?string Nome del file PDF o null se non trovato.
      */
     public function trovaNomeFileInAttesa(int $certificatoId): ?string
     {
@@ -161,7 +206,10 @@ class CertificatoMedicoRepository
      * Salva il nuovo certificato verificato e rimuove
      * il record in attesa nella stessa transazione.
      *
-     * Restituisce null se il certificato non esiste.
+     * @param int $certificatoId Identificativo del certificato in attesa.
+     * @param string $scadenza Data di scadenza assegnata al certificato.
+     * @return ?array Array con i nomi dei file 'precedente' e 'nuovo', oppure null se non esiste.
+     * @throws \Throwable Se si verifica un errore durante la transazione.
      */
     public function approvaInAttesa(int $certificatoId, string $scadenza): ?array
     {
@@ -240,9 +288,11 @@ class CertificatoMedicoRepository
 
 
     /**
-     * UE-52: rifiuta un certificato in attesa.
-     * Non modifica il certificato già verificato.
-     * Restituisce il nome del PDF rifiutato oppure null.
+     * UE-52: rifiuta un certificato in attesa senza modificare quello già verificato.
+     *
+     * @param int $certificatoId Identificativo del certificato in attesa.
+     * @return ?string Nome del PDF rifiutato oppure null se non trovato.
+     * @throws \Throwable Se si verifica un errore durante la transazione.
      */
     public function rifiutaInAttesa(int $certificatoId): ?string
     {

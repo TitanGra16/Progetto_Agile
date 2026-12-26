@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata al gestore per consultare l'elenco delle sale e aggiungerne di nuove.
+ */
+
 use Ladythelemons\Fitslot\Controller\AggiuntaSalaController;
 use Ladythelemons\Fitslot\DataModel\Sala;
 use Ladythelemons\Fitslot\Repository\SaleRepository;

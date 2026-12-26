@@ -4,15 +4,24 @@ declare(strict_types=1);
 
 namespace Ladythelemons\Fitslot\Service;
 
+/**
+ * Gestisce l'avvio, la lettura e la chiusura della sessione PHP dell'utente.
+ */
 class SessioneService{
-    // Avvia o recupera la sessione
+    /**
+     * Avvia o recupera la sessione PHP corrente.
+     */
     public function avvia(): void{
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
     }
 
-    // Memorizza l'utente dopo il login
+    /**
+     * Rigenera l'ID di sessione e memorizza l'utente autenticato.
+     *
+     * @param int $idUtente ID dell'utente che ha effettuato l'accesso.
+     */
     public function registraAccesso(int $idUtente): void{
         $this->avvia();
 
@@ -21,7 +30,11 @@ class SessioneService{
         $_SESSION['utente_id'] = $idUtente;
     }
 
-    // Recupera l'ID dell'utente autenticato
+    /**
+     * Recupera l'ID dell'utente autenticato dalla sessione.
+     *
+     * @return ?int ID dell'utente oppure null se non autenticato.
+     */
     public function getIdUtente(): ?int{
         $this->avvia();
 
@@ -32,7 +45,9 @@ class SessioneService{
         return (int) $_SESSION['utente_id'];
     }
 
-    // Termina la sessione durante il logout
+    /**
+     * Termina la sessione corrente e rimuove il relativo cookie.
+     */
     public function termina(): void{
         $this->avvia();
 

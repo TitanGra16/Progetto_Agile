@@ -13,11 +13,23 @@ class RicercaIscrittoController
 {
     private ?RicercaIscrittoService $servizio;
 
+    /**
+     * Inizializza il controller con il servizio di ricerca opzionale.
+     *
+     * @param ?RicercaIscrittoService $servizio Servizio per la ricerca degli iscritti.
+     */
     public function __construct(?RicercaIscrittoService $servizio = null)
     {
         $this->servizio = $servizio;
     }
 
+    /**
+     * Gestisce la richiesta di ricerca iscritto validando il termine inserito.
+     *
+     * @param string $metodo Metodo HTTP della richiesta.
+     * @param array $richiesta Dati inviati dal form di ricerca.
+     * @return array Esito, messaggio, termine cercato ed elenco dei risultati.
+     */
     public function gestisciRichiesta(string $metodo, array $richiesta): array
     {
         $pagina = [

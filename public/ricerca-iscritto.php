@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata a reception e gestore per cercare gli iscritti e consultare anagrafica, certificato e pagamenti.
+ */
+
 use Ladythelemons\Fitslot\Controller\RicercaIscrittoController;
 use Ladythelemons\Fitslot\DataModel\Utente;
 use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;

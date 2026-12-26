@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Dashboard riservata a reception e gestore con accesso a ricerca, registrazione, acquisti e certificati.
+ */
+
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 

@@ -1,4 +1,9 @@
 <?php
+
+/**
+ * Frammento HTML per il calendario settimanale interattivo delle disponibilità istruttore.
+ */
+
 use Ladythelemons\Fitslot\Service\DisponibilitaIstruttoreService;
 /** @var array $fasceGriglia */
 /** @var bool $grigliaModificabile */

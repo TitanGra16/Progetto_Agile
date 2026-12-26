@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina pubblica per la registrazione autonoma di un nuovo iscritto con invio del link di attivazione.
+ */
+
 use Ladythelemons\Fitslot\Controller\RegistrazioneAutonomaController;
 
 require_once dirname(__DIR__) . '/bootstrap.php';

@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Dashboard riservata agli iscritti con abbonamenti attivi, stato del certificato medico e ricevute.
+ */
+
 use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 use Ladythelemons\Fitslot\Repository\AbbonamentoRepository;
 use Ladythelemons\Fitslot\Repository\RicevutaRepository;

@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina pubblica per verificare il token di attivazione e impostare la password dell'account.
+ */
+
 use Ladythelemons\Fitslot\Repository\AccountRepository;
 use Ladythelemons\Fitslot\Service\GeneratoreTokenAttivazione;
 use Ladythelemons\Fitslot\Service\ServizioAttivazioneAccount;

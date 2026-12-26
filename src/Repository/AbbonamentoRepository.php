@@ -9,19 +9,30 @@ use mysqli;
 use mysqli_sql_exception;
 use RuntimeException;
 
+/**
+ * Gestisce la persistenza degli abbonamenti acquistati dagli utenti.
+ */
 class AbbonamentoRepository
 {
     private mysqli $connessione;
 
+    /**
+     * Inizializza il repository con una connessione esistente o ne apre una nuova.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
     }
 
     /**
-     * Con $blocca = true, il chiamante deve avere gia aperto una transazione.
+     * Recupera un abbonamento tramite il suo ID.
+     * Con $blocca = true, il chiamante deve avere già aperto una transazione.
      *
-     * @return array<string, mixed>|null
+     * @param int $id Identificativo dell'abbonamento.
+     * @param bool $blocca Se true, acquisisce un blocco in scrittura sulla riga.
+     * @return ?array Dati dell'abbonamento o null se non trovato.
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
     public function trovaPerId(int $id, bool $blocca = false): ?array
@@ -43,10 +54,13 @@ class AbbonamentoRepository
     }
 
     /**
-     * Salva le condizioni gia validate dal servizio, senza aprire o chiudere transazioni.
-     * Il codice MySQL viene conservato per riconoscere una chiave acquisto duplicata.
+     * Registra un nuovo abbonamento usando i dati già validati dal servizio.
+     * Non apre o chiude transazioni; il codice MySQL viene conservato per riconoscere duplicati.
      *
-     * @param array<string, mixed> $dati
+     * @param array $dati Dati dell'abbonamento da inserire.
+     * @return int Identificativo dell'abbonamento creato.
+     * @throws \JsonException Se la codifica dei servizi inclusi fallisce.
+     * @throws RuntimeException Se il salvataggio sul database fallisce.
      */
     public function crea(array $dati): int
     {
@@ -75,9 +89,11 @@ class AbbonamentoRepository
     }
 
     /**
-     * Include lo storico e i rinnovi con data di inizio futura.
+     * Elenca tutti gli abbonamenti di un utente, inclusi storico e rinnovi futuri.
      *
-     * @return list<array<string, mixed>>
+     * @param int $utenteId Identificativo dell'utente.
+     * @param bool $blocca Se true, acquisisce un blocco in scrittura sulle righe.
+     * @return array Elenco degli abbonamenti dell'utente.
      */
     public function elencaPerUtente(int $utenteId, bool $blocca = false): array
     {
@@ -97,7 +113,11 @@ class AbbonamentoRepository
         return $abbonamenti;
     }
 
-    /** I crediti vengono riportati sul nuovo acquisto nella stessa transazione. */
+    /**
+     * Azzera gli ingressi residui di un abbonamento quando i crediti vengono riportati su un nuovo acquisto.
+     *
+     * @param int $id Identificativo dell'abbonamento da azzerare.
+     */
     public function trasferisciResidui(int $id): void
     {
         $this->connessione->execute_query(
@@ -106,17 +126,25 @@ class AbbonamentoRepository
     }
 
     /**
-     * La data e in formato YYYY-MM-DD. La scadenza e esclusa dall'intervallo.
-     * Verifica solo l'abbonamento, non l'idoneita a prenotare o accedere al centro.
+     * Restituisce il primo abbonamento attivo per l'utente alla data indicata (YYYY-MM-DD).
+     * La data di scadenza è esclusa dall'intervallo; verifica solo l'abbonamento.
      *
-     * @return array<string, mixed>|null
+     * @param int $utenteId Identificativo dell'utente.
+     * @param string $data Data di riferimento in formato YYYY-MM-DD.
+     * @return ?array Abbonamento attivo trovato o null se assente.
      */
     public function trovaAttivo(int $utenteId, string $data): ?array
     {
         return $this->elencaAttivi($utenteId, $data)[0] ?? null;
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Restituisce tutti gli abbonamenti attivi e pagati dell'utente alla data indicata.
+     *
+     * @param int $utenteId Identificativo dell'utente.
+     * @param string $data Data di riferimento in formato YYYY-MM-DD.
+     * @return array Elenco degli abbonamenti attivi.
+     */
     public function elencaAttivi(int $utenteId, string $data): array
     {
         $risultato = $this->connessione->execute_query(
@@ -140,10 +168,13 @@ class AbbonamentoRepository
     }
 
     /**
-     * Conta gli acquisti confermati e pagati nell'intervallo [inizio, fine esclusiva).
-     * Le scadenze usano la fine validità; i pacchetti senza scadenza sono esclusi.
+     * Conta nuovi acquisti, rinnovi e scadenze confermati e pagati nell'intervallo [inizio, fine esclusiva).
+     * I pacchetti senza data di scadenza sono esclusi dal conteggio delle scadenze.
      *
-     * @return array{nuovi:int, rinnovi:int, scadenze:int}
+     * @param string $inizio Data/ora iniziale inclusa.
+     * @param string $fineEsclusiva Data/ora finale esclusa.
+     * @return array Riepilogo con le chiavi nuovi, rinnovi e scadenze.
+     * @throws RuntimeException Se la query sul database fallisce.
      */
     public function riepilogoAndamento(string $inizio, string $fineEsclusiva): array
     {
@@ -190,6 +221,13 @@ class AbbonamentoRepository
         }
     }
 
+    /**
+     * Converte i campi numerici in interi e decodifica il JSON dei servizi inclusi.
+     *
+     * @param array $riga Riga letta dal database.
+     * @return array Riga normalizzata.
+     * @throws \JsonException Se la decodifica dei servizi inclusi fallisce.
+     */
     private function normalizzaRiga(array $riga): array
     {
         foreach (['id', 'utente_id', 'tipo_abbonamento_id', 'durata_mesi', 'ingressi_iniziali', 'ingressi_residui', 'ingressi_riportati'] as $campo) {

@@ -10,8 +10,16 @@ use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 use Throwable;
 
+/** Gestisce le richieste della pagina di acquisto abbonamento. */
 class AcquistoAbbonamentoController
 {
+    /**
+     * Inizializza il controller con i servizi opzionali per acquisto, autorizzazione e sessione.
+     *
+     * @param ?AcquistoAbbonamentoService $servizio Servizio per l'acquisto dell'abbonamento.
+     * @param ?AutorizzazioneService $autorizzazione Servizio per il controllo dei permessi.
+     * @param ?SessioneService $sessioneService Servizio per leggere la sessione utente.
+     */
     public function __construct(
         private ?AcquistoAbbonamentoService $servizio = null,
         private ?AutorizzazioneService $autorizzazione = null,
@@ -19,7 +27,15 @@ class AcquistoAbbonamentoController
     ) {
     }
 
-    /** La pagina passa $_SESSION e applica codice_http e redirect prima di mostrare HTML. */
+    /**
+     * Gestisce la richiesta di acquisto abbonamento verificando sessione, permessi e chiave di invio.
+     * La pagina passa $_SESSION e applica codice_http e redirect prima di mostrare HTML.
+     *
+     * @param string $metodo Metodo HTTP della richiesta (GET o POST).
+     * @param array $parametri Parametri inviati con la richiesta.
+     * @param array $sessione Dati della sessione corrente, aggiornati per riferimento.
+     * @return array Dati e stato della pagina da mostrare.
+     */
     public function gestisciRichiesta(string $metodo, array $parametri, array &$sessione): array
     {
         $pagina = [
@@ -78,6 +94,14 @@ class AcquistoAbbonamentoController
         }
     }
 
+    /**
+     * Imposta esito, messaggio e codice HTTP di errore nei dati della pagina.
+     *
+     * @param array $pagina Struttura dei dati della pagina.
+     * @param string $messaggio Messaggio di errore da mostrare.
+     * @param int $codice Codice di stato HTTP.
+     * @return array Dati della pagina aggiornati con l'errore.
+     */
     private function errore(array $pagina, string $messaggio, int $codice): array
     {
         $pagina['esito'] = 'errore';

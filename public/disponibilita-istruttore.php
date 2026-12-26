@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata agli istruttori per gestire la propria griglia di disponibilità settimanale.
+ */
+
 use Ladythelemons\Fitslot\Repository\DisponibilitaIstruttoreRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\DisponibilitaIstruttoreService;

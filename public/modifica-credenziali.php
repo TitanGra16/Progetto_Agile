@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina autenticata per aggiornare email, password e (per gli iscritti) il numero di telefono.
+ */
+
 use Ladythelemons\Fitslot\Service\ModificaCredenzialiService;
 use Ladythelemons\Fitslot\Service\ModificaRecapitoService;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;

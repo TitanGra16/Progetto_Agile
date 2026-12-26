@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Dashboard riservata al gestore con accesso a sale, corsi, listino, report e disponibilità istruttori.
+ */
+
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 

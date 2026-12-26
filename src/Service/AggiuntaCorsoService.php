@@ -8,12 +8,20 @@ use Ladythelemons\Fitslot\Exception\ConflittoOrarioCorsoException;
 use Ladythelemons\Fitslot\DataModel\Corso;
 use Ladythelemons\Fitslot\Repository\CorsoRepository;
 
+/**
+ * Servizio per cercare, validare, aggiungere e aggiornare i corsi.
+ */
 class AggiuntaCorsoService
 {
     private CorsoRepository $corsi;
     private ValidatoreCorso $validatore;
     private ValidatoreSala $validatoreSala;
 
+    /**
+     * Inizializza il servizio con il repository dei corsi e i validatori.
+     *
+     * @param CorsoRepository $corsi Repository per la gestione dei corsi.
+     */
     public function __construct(CorsoRepository $corsi)
     {
         $this->corsi = $corsi;
@@ -21,12 +29,24 @@ class AggiuntaCorsoService
         $this->validatoreSala = new ValidatoreSala();
     }
 
+    /**
+     * Restituisce un corso dato il suo identificativo.
+     *
+     * @param int $id Identificativo del corso.
+     * @return ?Corso Corso trovato oppure null se inesistente.
+     */
     public function trovaPerId(int $id): ?Corso
     {
         return $this->corsi->trovaPerId($id);
     }
 
-    /** @param array<string, mixed> $dati */
+    /**
+     * Valida e salva un nuovo corso nel sistema.
+     *
+     * @param array $dati Dati del corso ricevuti dal modulo.
+     * @return array Esito dell'operazione con messaggio ed eventuale codice del corso.
+     * @throws \mysqli_sql_exception Se si verifica un errore SQL diverso dal nome duplicato.
+     */
     public function aggiunge(array $dati): array
     {
         $errore = $this->validaDati($dati);
@@ -59,7 +79,14 @@ class AggiuntaCorsoService
         ];
     }
 
-    /** @param array<string, mixed> $dati */
+    /**
+     * Valida e aggiorna i dati di un corso esistente.
+     *
+     * @param int $id Identificativo del corso da aggiornare.
+     * @param array $dati Nuovi dati del corso.
+     * @return array Esito dell'operazione con messaggio ed eventuale codice del corso.
+     * @throws \mysqli_sql_exception Se si verifica un errore SQL diverso dal nome duplicato.
+     */
     public function aggiorna(int $id, array $dati): array
     {
         if ($id < 1) {
@@ -104,7 +131,13 @@ class AggiuntaCorsoService
         ];
     }
 
-    /** @param array<string, mixed> $dati */
+    /**
+     * Controlla la validità dei dati del corso rispetto a nome, sala, capienza e orari.
+     *
+     * @param array $dati Dati del corso da verificare.
+     * @param ?int $idEscluso Eventuale ID del corso da escludere nel controllo del nome duplicato.
+     * @return ?array Array di errore se la validazione fallisce, oppure null se i dati sono validi.
+     */
     private function validaDati(array $dati, ?int $idEscluso = null): ?array
     {
         if (!$this->validatore->valida($dati)) {

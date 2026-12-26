@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata agli iscritti per caricare il proprio certificato medico in formato PDF.
+ */
+
 use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 use Ladythelemons\Fitslot\Service\ArchivioPdfCertificati;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;

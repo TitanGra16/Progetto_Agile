@@ -15,12 +15,24 @@ class AggiuntaSalaController
     private ?AggiuntaSalaService $servizio;
     private ValidatoreSala $validatore;
 
+    /**
+     * Inizializza il controller con il servizio sale opzionale e il validatore.
+     *
+     * @param ?AggiuntaSalaService $servizio Servizio per il salvataggio delle sale.
+     */
     public function __construct(?AggiuntaSalaService $servizio = null)
     {
         $this->servizio = $servizio;
         $this->validatore = new ValidatoreSala();
     }
 
+    /**
+     * Gestisce la richiesta di aggiunta sala validando capienza e fascia oraria.
+     *
+     * @param string $metodo Metodo HTTP della richiesta.
+     * @param array $richiesta Dati inviati dal form.
+     * @return array Esito, messaggio e dati da mostrare nella pagina.
+     */
     public function gestisciRichiesta(string $metodo, array $richiesta): array
     {
         $datiVuoti = [

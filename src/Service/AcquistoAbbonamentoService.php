@@ -15,6 +15,9 @@ use Ladythelemons\Fitslot\Repository\UtenteRepository;
 use mysqli;
 use RuntimeException;
 
+/**
+ * Servizio per gestire l'acquisto di un abbonamento, il pagamento e la ricevuta.
+ */
 class AcquistoAbbonamentoService
 {
     private UtenteRepository $utenti;
@@ -24,6 +27,17 @@ class AcquistoAbbonamentoService
     private PagamentoService $pagamenti;
     private RicevutaRepository $ricevute;
 
+    /**
+     * Inizializza il servizio con la connessione al database e i repository necessari.
+     *
+     * @param mysqli $connessione Connessione attiva al database.
+     * @param ?UtenteRepository $utenti Repository degli utenti.
+     * @param ?AccountRepository $account Repository degli account.
+     * @param ?TipoAbbonamentoRepository $tipi Repository dei tipi di abbonamento.
+     * @param ?AbbonamentoRepository $abbonamenti Repository degli abbonamenti.
+     * @param ?PagamentoService $pagamenti Servizio per la registrazione dei pagamenti.
+     * @param ?RicevutaRepository $ricevute Repository delle ricevute.
+     */
     public function __construct(
         private mysqli $connessione,
         ?UtenteRepository $utenti = null,
@@ -41,6 +55,13 @@ class AcquistoAbbonamentoService
         $this->ricevute = $ricevute ?? new RicevutaRepository($connessione);
     }
 
+    /**
+     * Valida i dati e completa l'acquisto di un abbonamento in transazione.
+     *
+     * @param array $input Dati inviati dal modulo di acquisto.
+     * @param ?DateTimeImmutable $dataAcquisto Data di riferimento dell'acquisto, oppure oggi se omessa.
+     * @return array Esito dell'operazione con eventuali errori o identificativi creati.
+     */
     public function acquista(array $input, ?DateTimeImmutable $dataAcquisto = null): array
     {
         $errori = [];
@@ -164,6 +185,14 @@ class AcquistoAbbonamentoService
         }
     }
 
+    /**
+     * Calcola la data di scadenza aggiungendo i mesi di durata alla data iniziale.
+     *
+     * @param string $inizio Data di inizio in formato YYYY-MM-DD.
+     * @param int $mesi Numero di mesi di durata del piano.
+     * @return string Data di scadenza in formato YYYY-MM-DD.
+     * @throws InvalidArgumentException Se la durata in mesi non è valida.
+     */
     private function calcolaScadenza(string $inizio, int $mesi): string
     {
         if ($mesi < 1) {
@@ -176,6 +205,12 @@ class AcquistoAbbonamentoService
         return $meseArrivo->setDate((int) $meseArrivo->format('Y'), (int) $meseArrivo->format('m'), $giorno)->format('Y-m-d');
     }
 
+    /**
+     * Costruisce la risposta standard di errore per l'acquisto.
+     *
+     * @param array $errori Elenco degli errori di validazione o di esecuzione.
+     * @return array Risposta formattata con esito di errore.
+     */
     private function errore(array $errori): array
     {
         return [

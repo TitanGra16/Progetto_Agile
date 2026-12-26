@@ -9,6 +9,9 @@ use mysqli;
 use mysqli_sql_exception;
 use RuntimeException;
 
+/**
+ * Gestisce la creazione e la consultazione delle ricevute di pagamento.
+ */
 class RicevutaRepository
 {
     private mysqli $connessione;
@@ -21,14 +24,23 @@ class RicevutaRepository
         INNER JOIN pagamenti p ON p.id = r.pagamento_id
         INNER JOIN abbonamenti a ON a.id = p.abbonamento_id';
 
+    /**
+     * Inizializza il repository con una connessione esistente o ne apre una nuova.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
     }
 
     /**
-     * La transazione resta al chiamante.
+     * Registra una nuova ricevuta associata a un pagamento; la transazione resta al chiamante.
      *
+     * @param int $pagamentoId Identificativo del pagamento.
+     * @param string $nomeIscritto Nome dell'iscritto da riportare in ricevuta.
+     * @param string $cognomeIscritto Cognome dell'iscritto da riportare in ricevuta.
+     * @return int Identificativo della ricevuta creata.
      * @throws RuntimeException Se il salvataggio non riesce; il codice MySQL viene conservato.
      */
     public function crea(int $pagamentoId, string $nomeIscritto, string $cognomeIscritto): int
@@ -47,7 +59,10 @@ class RicevutaRepository
     }
 
     /**
-     * @return array{id: int, pagamento_id: int, nome_iscritto: string, cognome_iscritto: string, utente_id: int, abbonamento: ?string, importo: string, data_pagamento: string, metodo_pagamento: string}|null
+     * Recupera una ricevuta tramite il suo identificativo.
+     *
+     * @param int $id Identificativo della ricevuta.
+     * @return ?array Dati completi della ricevuta o null se non trovata.
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
     public function trovaPerId(int $id): ?array
@@ -56,7 +71,10 @@ class RicevutaRepository
     }
 
     /**
-     * @return array{id: int, pagamento_id: int, nome_iscritto: string, cognome_iscritto: string, utente_id: int, abbonamento: ?string, importo: string, data_pagamento: string, metodo_pagamento: string}|null
+     * Recupera la ricevuta associata a un pagamento.
+     *
+     * @param int $pagamentoId Identificativo del pagamento.
+     * @return ?array Dati completi della ricevuta o null se non trovata.
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
     public function trovaPerPagamento(int $pagamentoId): ?array
@@ -65,7 +83,10 @@ class RicevutaRepository
     }
 
     /**
-     * @return list<array{id: int, pagamento_id: int, nome_iscritto: string, cognome_iscritto: string, utente_id: int, abbonamento: ?string, importo: string, data_pagamento: string, metodo_pagamento: string}>
+     * Restituisce tutte le ricevute di un utente ordinate dalla più recente.
+     *
+     * @param int $utenteId Identificativo dell'utente.
+     * @return array Elenco delle ricevute trovate.
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
     public function elencaPerUtente(int $utenteId): array
@@ -87,7 +108,12 @@ class RicevutaRepository
     }
 
     /**
-     * @return array<string, mixed>|null
+     * Recupera una singola ricevuta applicando la condizione SQL indicata.
+     *
+     * @param string $condizione Clausola WHERE parametrizzata.
+     * @param int $id Valore intero da associare al segnaposto.
+     * @return ?array Dati della ricevuta o null se non trovata.
+     * @throws RuntimeException Se la lettura dal database fallisce.
      */
     private function trova(string $condizione, int $id): ?array
     {
@@ -103,6 +129,12 @@ class RicevutaRepository
         }
     }
 
+    /**
+     * Converte in interi gli identificativi presenti nella riga letta dal database.
+     *
+     * @param array $riga Riga restituita dalla query.
+     * @return array Riga normalizzata.
+     */
     private function normalizzaRiga(array $riga): array
     {
         foreach (['id', 'pagamento_id', 'utente_id'] as $campo) {

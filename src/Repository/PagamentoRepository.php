@@ -9,21 +9,33 @@ use mysqli;
 use mysqli_sql_exception;
 use RuntimeException;
 
+/**
+ * Gestisce la registrazione dei pagamenti e il calcolo degli incassi.
+ */
 class PagamentoRepository
 {
     private mysqli $connessione;
 
+    /**
+     * Inizializza il repository con una connessione esistente o ne apre una nuova.
+     *
+     * @param ?mysqli $connessione Connessione MySQL opzionale da riutilizzare.
+     */
     public function __construct(?mysqli $connessione = null)
     {
         $this->connessione = $connessione ?? Database::connetti();
     }
 
     /**
-     * Registra un saldo gia avvenuto e restituisce il suo identificativo.
-     * L'importo e una stringa decimale per evitare conversioni in float.
+     * Registra un pagamento già avvenuto e restituisce il suo identificativo.
+     * L'importo è una stringa decimale per evitare conversioni in float.
      * La transazione resta al chiamante, anche per l'integrazione con UE-10.
      *
-     * @throws RuntimeException Il codice MySQL e conservato per distinguere i duplicati (1062).
+     * @param int $abbonamentoId Identificativo dell'abbonamento pagato.
+     * @param string $importo Importo del pagamento in formato decimale.
+     * @param string $metodoPagamento Metodo utilizzato per il pagamento.
+     * @return int Identificativo del pagamento creato.
+     * @throws RuntimeException Il codice MySQL è conservato per distinguere i duplicati (1062).
      */
     public function crea(int $abbonamentoId, string $importo, string $metodoPagamento): int
     {
@@ -42,7 +54,10 @@ class PagamentoRepository
     }
 
     /**
-     * @return array{id: int, abbonamento_id: int, importo: string, data_pagamento: string, metodo_pagamento: string}|null
+     * Recupera un pagamento tramite il suo identificativo.
+     *
+     * @param int $id Identificativo del pagamento.
+     * @return ?array Dati del pagamento o null se non trovato.
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
     public function trovaPerId(int $id): ?array
@@ -69,9 +84,10 @@ class PagamentoRepository
     }
 
     /**
-     * Include anche i pagamenti che non hanno ancora una ricevuta associata.
+     * Restituisce lo storico dei pagamenti di un utente, inclusi quelli senza ricevuta associata.
      *
-     * @return list<array{id: int, abbonamento_id: int, abbonamento: ?string, importo: string, data_pagamento: string, metodo_pagamento: string, ricevuta_id: ?int}>
+     * @param int $utenteId Identificativo dell'utente.
+     * @return array Elenco dei pagamenti ordinati dal più recente.
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
     public function elencaPerUtente(int $utenteId): array
@@ -105,6 +121,9 @@ class PagamentoRepository
     /**
      * Somma gli importi dei pagamenti con ricevuta nell'intervallo [inizio, fine esclusiva).
      *
+     * @param string $dataInizio Data/ora iniziale inclusa.
+     * @param string $dataFineEsclusiva Data/ora finale esclusa.
+     * @param ?int $tipoAbbonamentoId Eventuale filtro per tipologia di abbonamento.
      * @return string Totale decimale senza conversioni in float.
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
@@ -141,9 +160,12 @@ class PagamentoRepository
     }
 
     /**
-     * Raggruppa gli incassi con ricevuta per tipologia stabile.
+     * Raggruppa gli incassi con ricevuta per tipologia di abbonamento nell'intervallo indicato.
      *
-     * @return list<array{tipo_abbonamento_id:int,nome:string,totale:string}>
+     * @param string $dataInizio Data/ora iniziale inclusa.
+     * @param string $dataFineEsclusiva Data/ora finale esclusa.
+     * @param ?int $tipoAbbonamentoId Eventuale filtro per tipologia di abbonamento.
+     * @return array Elenco degli incassi raggruppati per tipo di abbonamento.
      * @throws RuntimeException Se la lettura dal database fallisce.
      */
     public function elencaIncassiRaggruppatiPerTipo(

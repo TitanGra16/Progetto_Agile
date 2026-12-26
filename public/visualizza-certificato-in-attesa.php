@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Endpoint GET riservato a reception e gestore per aprire inline nel browser il PDF di un certificato in attesa.
+ */
+
 use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 use Ladythelemons\Fitslot\Service\ArchivioPdfCertificati;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;

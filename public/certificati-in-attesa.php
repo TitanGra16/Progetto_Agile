@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata a reception e gestore per approvare o rifiutare i certificati medici in attesa.
+ */
+
 use Ladythelemons\Fitslot\Repository\CertificatoMedicoRepository;
 use Ladythelemons\Fitslot\Service\ArchivioPdfCertificati;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;

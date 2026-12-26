@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Endpoint GET riservato a reception e gestore per scaricare il PDF di un certificato medico approvato.
+ */
+
 use Ladythelemons\Fitslot\Controller\CertificatoMedicoController;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 

@@ -10,8 +10,16 @@ use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\SessioneService;
 use Throwable;
 
+/** Gestisce la visualizzazione delle ricevute di pagamento per iscritti e personale autorizzato. */
 class RicevutaController
 {
+    /**
+     * Inizializza il controller con repository ricevute e servizi di autorizzazione e sessione.
+     *
+     * @param ?RicevutaRepository $ricevute Repository per recuperare le ricevute.
+     * @param ?AutorizzazioneService $autorizzazione Servizio per verificare i permessi di accesso.
+     * @param ?SessioneService $sessione Servizio per leggere la sessione utente.
+     */
     public function __construct(
         private ?RicevutaRepository $ricevute = null,
         private ?AutorizzazioneService $autorizzazione = null,
@@ -22,7 +30,9 @@ class RicevutaController
     /**
      * Restituisce la ricevuta solo all'iscritto proprietario o ai ruoli autorizzati.
      *
-     * @return array{esito: string, ricevuta: ?array, messaggio: string, codice_http: int, redirect: ?string}
+     * @param string $metodo Metodo HTTP della richiesta.
+     * @param array $parametri Parametri della richiesta contenenti l'id della ricevuta.
+     * @return array Esito, ricevuta, messaggio, codice HTTP ed eventuale redirect.
      */
     public function gestisciRichiesta(string $metodo, array $parametri): array
     {
@@ -76,6 +86,14 @@ class RicevutaController
         }
     }
 
+    /**
+     * Imposta esito, messaggio e codice HTTP di errore nei dati della pagina.
+     *
+     * @param array $pagina Dati correnti della pagina.
+     * @param string $messaggio Messaggio di errore da mostrare.
+     * @param int $codice Codice di stato HTTP.
+     * @return array Dati della pagina aggiornati con l'errore.
+     */
     private function errore(array $pagina, string $messaggio, int $codice): array
     {
         $pagina['esito'] = 'errore';

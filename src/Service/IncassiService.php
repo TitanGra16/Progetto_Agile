@@ -9,12 +9,28 @@ use DateTimeZone;
 use Ladythelemons\Fitslot\Repository\PagamentoRepository;
 use RuntimeException;
 
+/**
+ * Servizio per calcolare gli incassi complessivi e suddivisi per tipo di abbonamento.
+ */
 class IncassiService
 {
+    /**
+     * Inizializza il servizio con il repository dei pagamenti.
+     *
+     * @param PagamentoRepository $pagamenti Repository per consultare i pagamenti.
+     */
     public function __construct(private PagamentoRepository $pagamenti)
     {
     }
 
+    /**
+     * Calcola il totale e il dettaglio degli incassi con ricevuta nel periodo indicato.
+     *
+     * @param string $dataInizio Data iniziale del periodo in formato YYYY-MM-DD.
+     * @param string $dataFine Data finale del periodo in formato YYYY-MM-DD.
+     * @param ?int $tipoAbbonamentoId Eventuale filtro per tipo di abbonamento.
+     * @return array Esito del calcolo con totale, dettaglio ed eventuali errori.
+     */
     public function calcolaIncassi(
         string $dataInizio,
         string $dataFine,
@@ -68,6 +84,12 @@ class IncassiService
         }
     }
 
+    /**
+     * Converte una stringa YYYY-MM-DD in una data valida.
+     *
+     * @param string $valore Stringa da interpretare come data.
+     * @return ?DateTimeImmutable Data valida oppure null se non riconosciuta.
+     */
     private static function parseData(string $valore): ?DateTimeImmutable
     {
         $valore = trim($valore);
@@ -88,6 +110,13 @@ class IncassiService
         return $data;
     }
 
+    /**
+     * Costruisce la risposta standard di errore per il calcolo degli incassi.
+     *
+     * @param array $errori Mappa degli errori riscontrati.
+     * @param string $messaggio Messaggio riepilogativo dell'errore.
+     * @return array Risposta formattata con esito di errore.
+     */
     private function errore(array $errori, string $messaggio = 'Controlla il periodo selezionato.'): array
     {
         return [

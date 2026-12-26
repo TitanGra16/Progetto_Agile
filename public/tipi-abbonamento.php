@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina riservata al gestore per visualizzare, creare e modificare i tipi di abbonamento del listino.
+ */
+
 use Ladythelemons\Fitslot\Repository\TipoAbbonamentoRepository;
 use Ladythelemons\Fitslot\Service\AutorizzazioneService;
 use Ladythelemons\Fitslot\Service\TipoAbbonamentoService;
@@ -20,6 +24,12 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 $_SESSION['ue08_token'] ??= bin2hex(random_bytes(32));
 
+/**
+ * Esegue l'escape HTML di un valore per la stampa sicura nel listino abbonamenti.
+ *
+ * @param mixed $valore Valore da formattare.
+ * @return string
+ */
 function escapeUe08(mixed $valore): string
 {
     return htmlspecialchars(is_scalar($valore) ? (string) $valore : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

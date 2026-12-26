@@ -9,17 +9,30 @@ use Ladythelemons\Fitslot\Service\AggiuntaCorsoService;
 use Ladythelemons\Fitslot\Service\ValidatoreCorso;
 use Throwable;
 
+/** Gestisce il modulo di inserimento e modifica dei corsi. */
 class AggiuntaCorsoController
 {
     private ?AggiuntaCorsoService $servizio;
     private ValidatoreCorso $validatore;
 
+    /**
+     * Inizializza il controller con il servizio corsi opzionale e il validatore.
+     *
+     * @param ?AggiuntaCorsoService $servizio Servizio per salvare o caricare i corsi.
+     */
     public function __construct(?AggiuntaCorsoService $servizio = null)
     {
         $this->servizio = $servizio;
         $this->validatore = new ValidatoreCorso();
     }
 
+    /**
+     * Gestisce le richieste GET e POST per aggiungere o modificare un corso.
+     *
+     * @param string $metodo Metodo HTTP della richiesta.
+     * @param array $richiesta Dati inviati nella richiesta.
+     * @return array Stato, messaggi e dati del form da mostrare nella pagina.
+     */
     public function gestisciRichiesta(string $metodo, array $richiesta): array
     {
         $datiVuoti = [
@@ -122,11 +135,22 @@ class AggiuntaCorsoController
         return $pagina;
     }
 
+    /**
+     * Restituisce il servizio di gestione corsi, creandolo alla prima chiamata se non fornito.
+     *
+     * @return AggiuntaCorsoService Istanza del servizio corsi.
+     */
     private function servizio(): AggiuntaCorsoService
     {
         return $this->servizio ??= new AggiuntaCorsoService(new CorsoRepository());
     }
 
+    /**
+     * Imposta nella pagina l'esito e il messaggio per dati del corso non validi.
+     *
+     * @param array $pagina Dati correnti della pagina.
+     * @return array Dati della pagina aggiornati con l'errore di validazione.
+     */
     private function richiestaNonValida(array $pagina): array
     {
         $pagina['esito'] = 'dati_non_validi';

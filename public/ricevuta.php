@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina autenticata per visualizzare e stampare il dettaglio di una ricevuta di pagamento.
+ */
+
 use Ladythelemons\Fitslot\Controller\RicevutaController;
 use Ladythelemons\Fitslot\Service\PagamentoService;
 

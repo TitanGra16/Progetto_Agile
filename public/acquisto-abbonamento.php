@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+/**
+ * Pagina per l'acquisto di un abbonamento da parte della reception o del gestore.
+ */
+
 use Ladythelemons\Fitslot\Config\Database;
 use Ladythelemons\Fitslot\Controller\AcquistoAbbonamentoController;
 use Ladythelemons\Fitslot\Repository\AccountRepository;
@@ -28,6 +32,12 @@ if (in_array($pagina['codice_http'], [403, 405], true)) {
     exit($pagina['messaggio']);
 }
 
+/**
+ * Esegue l'escape HTML di un valore per la stampa sicura nel template.
+ *
+ * @param mixed $valore Valore da formattare.
+ * @return string
+ */
 function escapeAcquisto(mixed $valore): string
 {
     return htmlspecialchars(is_scalar($valore) ? (string) $valore : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
